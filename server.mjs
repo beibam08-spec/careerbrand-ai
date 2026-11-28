@@ -115,7 +115,7 @@ async function chat(req, res) {
     return json(res, {code:'BAD_MESSAGES'},400);
   const p = input.shareProfile === true && input.profile && typeof input.profile === 'object' ? input.profile : {};
   const profile = Object.fromEntries(['name','role','city','summary','skills','education','experience','achievements','goal','strengths','audience','value'].map(k=>[k,safe(p[k],700)]));
-  const market = Array.isArray(input.market) ? input.market.slice(0,5).map(v=>({title:safe(v?.title,120),requirements:safe(v?.requirements,380)})) : [];
+  const market = input.shareMarket === true && Array.isArray(input.market) ? input.market.slice(0,5).map(v=>({title:safe(v?.title,120),requirements:safe(v?.requirements,380)})) : [];
   // Untrusted resume and vacancy text MUST NOT be interpolated into system instructions.
   const last = messages.at(-1);
   if (last.role !== 'user') return json(res,{code:'BAD_MESSAGES'},400);

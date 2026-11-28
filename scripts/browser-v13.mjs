@@ -41,6 +41,7 @@ function devTools(socket) {
 
 const synthetic = '1-курс студентімін. Деректер талдаушысы болғым келеді. Python білемін. Python үйренуім керек пе? I have zero experience with Excel. Tech Cup алсам ше? Жобам: сату кестесін талдау.';
 const reply = '**Кәсіби түйіндеме**\n1. Қай мамандықта оқисың?\n2. Жоба нәтижесі қандай?\n[Resource](https://example.com/guide)\n[Blocked](javascript:alert(1))\n```\n<unsafe>\n```\n<img src=x onerror="window.__injected=true">';
+const marketMarker='PRIVATE_IMPORT_CONTEXT_FIXTURE';
 let failing = true;
 const fixture = await mockGemini(({generationConfig, contents}) => {
   if (generationConfig.responseSchema) return {text:JSON.stringify({
@@ -48,7 +49,8 @@ const fixture = await mockGemini(({generationConfig, contents}) => {
     skills:'Python, Excel', projects:'сату кестесін талдау', experience:'Invented Corp', achievements:'Tech Cup', professionalSummary:'Tech Cup'
   })};
   if (failing && contents.at(-1).parts[0].text.includes('Тексеру 503')) return {status:503};
-  return {text:reply};
+  const text=contents.at(-1).parts[0].text;
+  return {text:text.includes(marketMarker)?`${reply}\n${marketMarker}`:reply};
 });
 
 const profile = await mkdtemp(join(tmpdir(),'careerbrand-browser-'));
@@ -206,12 +208,11 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("#market-results .job a").length'),0);
   assert.equal(fixture.requests.length,callsBeforeDemo);
 
-  await click('#dataset-ai-consent');
-  await evaluate(`(() => {
+  const uploadDataset = (title, requirements) => evaluate(`(() => {
     const input=document.querySelector('#dataset-file');
     const file=new File([JSON.stringify({
       synthetic:true, source:'Chromium synthetic dataset', vacancies:[
-        {title:'Python analyst',requirements:'Python and SQL for data analysis'},
+        {title:${JSON.stringify(title)},requirements:${JSON.stringify(requirements)}},
         {title:'Spreadsheet specialist',requirements:'Excel and SQL for reports'}
       ]
     })],'synthetic.json',{type:'application/json'});
@@ -220,9 +221,68 @@ try {
     input.files=transfer.files;
     input.dispatchEvent(new Event('change',{bubbles:true}));
   })()`);
+  const waitForMarket = title => wait(
+    `${css('#market-results')}?.textContent.includes(${JSON.stringify(title)})`, 'Imported dataset did not render'
+  );
+
+  await uploadDataset('Private sample', marketMarker+' Python and SQL');
+  await waitForMarket('Private sample');
+  assert.equal(fixture.requests.length,callsBeforeDemo);
+  assert.equal(await evaluate(`Boolean(${css('#market-results .agent-ai-body')})`),false);
+
+  await click('[data-page="assistant"]');
+  const send = async message => {
+    const before = fixture.requests.length;
+    await set('#chat-input',message);
+    await click('#chat-form button');
+    await until(()=>fixture.requests.length===before+1,'Chat did not reach the local mock');
+    await wait(`!${css('#chat-form button')}.disabled`,'Chat response did not finish');
+    return JSON.stringify(fixture.requests.at(-1));
+  };
+  assert.equal(await evaluate(`${css('#chat-market-share')}.checked`),false);
+  assert.doesNotMatch(await send('One request without consent'),new RegExp(marketMarker));
+  await click('#chat-market-share');
+  assert.match(await send('One request with explicit consent'),new RegExp(marketMarker));
+  assert.match(await evaluate(`${css('#chat-body')}.textContent`),new RegExp(marketMarker));
+  assert.equal(await evaluate(`${css('#chat-market-share')}.checked`),false);
+  assert.doesNotMatch(await send('A follow-up without fresh consent'),new RegExp(marketMarker));
+
+  // A grant for one sample cannot carry over to a newly imported file.
+  await click('#chat-market-share');
+  await click('[data-page="market"]');
+  const callsBeforeApprovedImport = fixture.requests.length;
+  await click('#dataset-ai-consent');
+  await uploadDataset('Approved analysis sample', 'Another sample with Python and SQL');
   await wait(css('#market-results .agent-ai-body'), 'Mock AI market report did not render');
   assert.equal(await evaluate('document.querySelectorAll("#market-results .job").length'),2);
-  assert.equal(fixture.requests.length,callsBeforeDemo+1);
+  assert.equal(fixture.requests.length,callsBeforeApprovedImport+1);
+  await click('[data-page="assistant"]');
+  assert.equal(await evaluate(`${css('#chat-market-share')}.checked`),false);
+  assert.doesNotMatch(await send('A new dataset needs fresh chat consent'),/Approved analysis sample|PRIVATE_IMPORT_CONTEXT_FIXTURE/);
+
+  const personalData = () => evaluate(`(() => {
+    const {profile,projects,messages}=JSON.parse(localStorage.getItem('careerbrand-v1'));
+    return {profile,projects,messages,draft:sessionStorage.getItem('careerbrand-chat-draft')};
+  })()`);
+  const pendingDraft = 'Keep my unsent personal chat';
+  await set('#chat-input',pendingDraft);
+  const original = await personalData();
+  assert.equal(original.draft,pendingDraft);
+  assert.ok(original.messages.length > 0);
+  await click('[data-page="overview"]');
+  await click(action('demo'));
+  await wait(css('#demo-workspace-banner'), 'Sample workspace did not open');
+  assert.equal(await evaluate(`${css('#field-name')}.value`),'Айдана Әли');
+  await set('#field-name','Edited example only');
+  await click('[data-page="assistant"]');
+  assert.equal(await evaluate(`${css('#chat-input')}.value`),'');
+  assert.doesNotMatch(await evaluate(`${css('#chat-body')}.textContent`),/One request with explicit consent/);
+  await set('#chat-input','Sample draft');
+  assert.deepEqual(await personalData(),original);
+  await click(action('exit-demo'));
+  await wait(`!${css('#demo-workspace-banner')} && ${css('#chat-input')}`,'Personal workspace did not reopen');
+  assert.equal(await evaluate(`${css('#chat-input')}.value`),pendingDraft);
+  assert.deepEqual(await personalData(),original);
 
   await click('[data-page="resume"]');
   assert.equal(await evaluate(`${css('#field-role')}.value`),'Junior Data Analyst');
@@ -231,7 +291,7 @@ try {
   await click('[data-page="media"]');
   assert.match(await evaluate(`${css('.promo-video source')}.src`),/careerbrand-intro\.mp4$/);
 
-  console.log('Chromium passed: 503, editable chat, retry, safe Markdown, clear, consent, draft, denied fact exclusion, conflict protection, persistent CV edits, PDF text, 390px layout, languages, theme, portfolio, video script and local playback, synthetic and AI market reports, and media.');
+  console.log('Chromium passed: 503, editable chat, retry, safe Markdown, clear, consent, draft, denied fact exclusion, conflict protection, persistent CV edits, PDF text, 390px layout, languages, theme, portfolio, video script and local playback, synthetic and AI market reports, per-request market consent, isolated sample workspace, and media.');
 } finally {
   socket?.close();
   if (browser.pid && browser.exitCode===null && browser.signalCode===null) {

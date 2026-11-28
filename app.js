@@ -173,21 +173,51 @@ const READINESS_TEXT = {
 };
 for(const [lang, strings] of Object.entries(READINESS_TEXT)) Object.assign(I[lang], strings);
 
+const PRIVACY_TEXT = {
+ kk:{
+  demoWorkspaceOpen:'Үлгі кеңістігін ашу', demoWorkspaceNotice:'Үлгі кеңістігі. Мұндағы өзгерістер жеке CV-ге, портфолиоға және чатқа әсер етпейді.',
+  demoWorkspaceExit:'Жеке кеңістікке қайту',
+  chatMarketShare:'Келесі сұраумен осы іріктемеден беске дейінгі вакансияның атауы мен талаптар үзіндісін ЖИ провайдеріне жіберуге келісемін.',
+  chatMarketPreview:'Жіберілетін вакансия үзінділерін көру',
+  datasetAIShare:'Осы импорт үшін 12-ге дейінгі вакансияның атауын, талап үзіндісін, сілтемесін және іріктеме қорытындысын ЖИ провайдеріне жіберуге келісемін.'
+ },
+ ru:{
+  demoWorkspaceOpen:'Открыть пространство с примером', demoWorkspaceNotice:'Пространство с примером. Изменения здесь не затрагивают личное резюме, портфолио и чат.',
+  demoWorkspaceExit:'Вернуться в личное пространство',
+  chatMarketShare:'Я разрешаю передать ИИ-провайдеру со следующим запросом названия и выдержки из требований максимум пяти вакансий из этой выборки.',
+  chatMarketPreview:'Посмотреть отправляемые выдержки',
+  datasetAIShare:'Для этого импорта я разрешаю передать ИИ-провайдеру названия, выдержки из требований и ссылки максимум 12 вакансий, а также итоги анализа выборки.'
+ },
+ en:{
+  demoWorkspaceOpen:'Open sample workspace', demoWorkspaceNotice:'Sample workspace. Changes here are separate from your personal CV, portfolio and chat.',
+  demoWorkspaceExit:'Return to personal workspace',
+  chatMarketShare:'For the next request, allow the AI provider to receive titles and requirement excerpts from up to five vacancies in this sample.',
+  chatMarketPreview:'Review the vacancy excerpts to be sent',
+  datasetAIShare:'For this import, allow the AI provider to receive titles, requirement excerpts and links from up to 12 vacancies, plus the sample analysis.'
+ }
+};
+for(const [lang, strings] of Object.entries(PRIVACY_TEXT)) Object.assign(I[lang], strings);
+
 const APP_KEY='careerbrand-v1';
+const demoWorkspace=typeof window!=='undefined' && /(?:^|[?&])demo=1(?:&|$)/.test(window.location?.search||'');
+const workspaceKey=demoWorkspace?'careerbrand-demo-v1':APP_KEY;
+const chatDraftKey=demoWorkspace?'careerbrand-demo-chat-draft':'careerbrand-chat-draft';
+const workspaceStorage=()=>demoWorkspace?sessionStorage:localStorage;
 const blank=()=>({lang:'kk',page:'overview',meta:{name:'',major:'',school:'Цифрлық технологиялар мектебі',supervisor:''},profile:{name:'',role:'',city:'',email:'',phone:'',cvProjects:'',languages:'',summary:'',skills:'',education:'',experience:'',achievements:'',goal:'',strengths:'',audience:'',value:''},projects:[],messages:[],market:null,marketParams:{query:'Data Analyst',area:'160'},demoActive:false,cvLang:null,shareChatProfile:false,shareAgentSkills:false});
-function load(){try{const v=JSON.parse(localStorage.getItem(APP_KEY)||'null');if(v && typeof v==='object' && v.profile && I[v.lang])return {...blank(),...v,cvLang:I[v.cvLang]?v.cvLang:null,profile:{...blank().profile,...v.profile},meta:{...blank().meta,...v.meta}};}catch{}return blank()}
+function load(){try{const v=JSON.parse(workspaceStorage().getItem(workspaceKey)||'null');if(v && typeof v==='object' && v.profile && I[v.lang])return {...blank(),...v,cvLang:I[v.cvLang]?v.cvLang:null,profile:{...blank().profile,...v.profile},meta:{...blank().meta,...v.meta}};}catch{}return demoWorkspace?sampleWorkspace():blank()}
 function readDemoCode(){try{return sessionStorage.getItem('careerbrand-demo-code')||''}catch{return ''}}
-function readChatDraft(){try{return (sessionStorage.getItem('careerbrand-chat-draft')||'').slice(0,4000)}catch{return ''}}
+function readChatDraft(){try{return (sessionStorage.getItem(chatDraftKey)||'').slice(0,4000)}catch{return ''}}
 function updateChatDraft(value){
  chatDraft=value.slice(0,4000);
  try{
-  if(chatDraft)sessionStorage.setItem('careerbrand-chat-draft',chatDraft);
-  else sessionStorage.removeItem('careerbrand-chat-draft');
+  if(chatDraft)sessionStorage.setItem(chatDraftKey,chatDraft);
+  else sessionStorage.removeItem(chatDraftKey);
  }catch{}
 }
 let S=load(),chatDraft=readChatDraft(),aiProvider='openai',apiReady=false,jobsReady=false,demoProtected=false,accessCode=readDemoCode(),aiProbe=null,aiProbeBusy=false,chatBusy=false,marketBusy=false,agentBusy=false,cvReviewBusy=false,cvReview=null,cvReviewConsent=false,marketError='',editingProjectId=-1,diagnosticBusy=false,serviceCheck=null;
 let cvDraft=null,draftConsent=false,draftReview=false,draftBusy=false,draftError='',draftRequest=null,draftLang=null;
 let chatRequest=null,pendingChat=null,failedChat=null;
+let chatMarketConsent=null;
 const draftReplacements=new Set();
 let videoPreviewUrl='';
 const root=document.getElementById('app');
@@ -196,7 +226,7 @@ const cvTr=k=>(I[S.cvLang||S.lang]?.[k]??I.kk[k]??k);
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const fmt=(k,values={})=>tr(k).replace(/\{([a-zA-Z]+)\}/g,(_,key)=>String(values[key]??''));
 const nl=x=>esc(x).replace(/\n/g,'<br>');
-const save=()=>{try{localStorage.setItem(APP_KEY,JSON.stringify({...S,messages:S.messages.slice(-20),market:null}));}catch{}};
+const save=()=>{try{workspaceStorage().setItem(workspaceKey,JSON.stringify({...S,messages:S.messages.slice(-20),market:null}));}catch{}};
 const skills=()=>S.profile.skills.split(/[,;\n]/).map(v=>v.trim()).filter(Boolean);
 const completed=()=>{const p=S.profile;return Math.round([p.name,p.role,p.city,p.email,p.summary.length>=80?p.summary:'',p.education,p.experience,skills().length>=3?'yes':'',p.achievements].filter(Boolean).length/9*100)};
 const pitem=(x)=>'<span class="pill">'+esc(x)+'</span>';
@@ -256,7 +286,7 @@ function overview(){
  <div class="insight-grid"><section class="insight-card"><div class="insight-heading"><div><div class="eyebrow">YOUR NEXT STEPS</div><h2>${tr('dashRoadmap')}</h2><p class="subtle">${tr('dashRoadmapSub')}</p></div><span class="insight-deco">◉</span></div><div class="timeline">${[1,2,3].map((n,i)=>`<div class="timeline-row"><div class="timeline-step ${milestones[i].done?'done':''}">${milestones[i].done?'✓':String(n).padStart(2,'0')}</div><div class="timeline-copy"><h3>${tr('step'+n)}</h3><p>${tr('step'+n+'sub')}</p></div><span class="timeline-arrow" aria-hidden="true">→</span></div>`).join('')}</div></section><section class="insight-card current-state"><div class="eyebrow">STATUS PANEL</div><h2>${tr('dashYourStatus')}</h2><p class="subtle">${tr('dashStatusNote')}</p><div class="status-list">${milestones.map((m,i)=>`<div class="status-item"><span class="status-circle ${m.done?'good':''}">${m.done?'✓':'·'}</span><div><strong>${m.title}</strong><small>${m.note}</small></div><span class="status-chevron">↗</span></div>`).join('')}</div><div class="system-note"><span class="system-spark">✧</span><div><b>${tr('dashAIState')}</b><p>${apiReady?tr('dashAIConfigured'):tr('dashAINotConfigured')}</p></div></div></section></div>
  <div class="section-row section-row-lg settings-heading"><div><div class="eyebrow">TOOLS & DATA</div><h2>${tr('dashSetup')}</h2></div></div>
  <div class="grid" style="align-items:start"><section class="card"><h2>${tr('diagnosticsTitle')}</h2><p class="subtle" style="margin:9px 0 15px">${tr('diagnosticsDesc')}</p><div id="diagnostic-output">${diagnosticMarkup()}</div><button class="btn soft" data-action="check-services" ${diagnosticBusy?'disabled':''}>${diagnosticBusy?tr('diagLoading'):tr('diagnosticsRun')}</button><p class="hint" style="margin-top:10px">${tr('diagNote')}</p></section><section class="card"><h2>${tr('backupTitle')}</h2><p class="subtle" style="margin:9px 0 15px">${tr('backupDesc')}</p><div class="btn-row"><button class="btn soft" data-action="export-backup">↓ ${tr('backupExport')}</button><button class="btn outline" data-action="import-backup">↑ ${tr('backupImport')}</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p class="hint" style="margin-top:12px">${tr('backupPrivate')}</p></section></div>
- <div class="demo-tools"><div class="btn-row"><button class="btn outline small" data-action="demo">${tr('sample')}</button><button class="btn warn small" data-action="reset">${tr('reset')}</button></div></div>${S.demoActive?`<div class="notice warning">${tr('demoWarning')}</div>`:''}<section class="card defense-ready" style="margin-top:18px"><div class="section-row"><h2>${tr('defenseTitle')}</h2><span class="state">MVP v11</span></div><div class="readiness-grid"><div><b>${tr('defenseAiConfigured')}</b><span>${apiReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseJobsConfigured')}</b><span>${jobsReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseProfile')}</b><span>${completed()}%</span></div><div><b>${tr('defenseMultimedia')}</b><span>${tr('defenseReady')}</span></div></div><p class="hint" style="margin-top:13px">${tr('defenseFlow')}</p><p class="hint" style="margin-top:8px">${tr('defenseNoFake')}</p></section>${foot()}</div>`;
+ <div class="demo-tools"><div class="btn-row">${demoWorkspace?'':`<a class="btn outline small" href="/cv?demo=1&amp;lang=${S.lang}" data-action="demo">${tr('demoWorkspaceOpen')}</a>`}<button class="btn warn small" data-action="reset">${tr('reset')}</button></div></div>${S.demoActive?`<div class="notice warning">${tr('demoWarning')}</div>`:''}<section class="card defense-ready" style="margin-top:18px"><div class="section-row"><h2>${tr('defenseTitle')}</h2><span class="state">MVP v11</span></div><div class="readiness-grid"><div><b>${tr('defenseAiConfigured')}</b><span>${apiReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseJobsConfigured')}</b><span>${jobsReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseProfile')}</b><span>${completed()}%</span></div><div><b>${tr('defenseMultimedia')}</b><span>${tr('defenseReady')}</span></div></div><p class="hint" style="margin-top:13px">${tr('defenseFlow')}</p><p class="hint" style="margin-top:8px">${tr('defenseNoFake')}</p></section>${foot()}</div>`;
 }
 
 function brandStatement(){const p=S.profile;if(!p.role&&!p.goal&&!p.value)return tr('emptyProfile');return fmt('brandDefault',{role:p.role||'…',strengths:p.strengths||'…',audience:p.audience||'…',value:p.value||'…',goal:p.goal||'…'})}
@@ -376,7 +406,7 @@ function agentReport(d){
  `<div class="card" style="margin-top:15px"><h2>${tr('agentSteps')}</h2><div class="steps" style="margin-top:10px">${action}</div></div>`+aiBlock;
 }
 function marketResults(){const d=S.market;if(!d)return `${marketError?`<div class="notice warning" style="margin-top:17px">${esc(apiError(marketError))}</div>`:''}<div class="empty" style="margin-top:17px"><div class="empty-icon">▥</div><h3>${tr('jobEmpty')}</h3></div>`;const hits=(d.analysis?.matchedSkills||[]).slice(0,9),max=hits.length?hits[0].count:1;const isImported=d.sampleKind==='imported'||d.sampleKind==='synthetic';const sourceBlock=isImported?`${tr('source')}: <strong>${d.sampleKind==='synthetic'?tr('importSynthetic'):tr('importSource')}</strong> · ${tr('importAnalyzedAt')}: ${esc(new Date(d.fetchedAt).toLocaleString(S.lang==='en'?'en-GB':S.lang==='kk'?'kk-KZ':'ru-RU'))}${d.collectedAt?' · '+tr('importCollected')+': '+esc(d.collectedAt):''}<br>${tr('importSampleNote')}${d.offlineRules?' · '+tr('offlineAnalysis'):''}`:`${tr('source')}: <strong>HeadHunter (hh.kz)</strong> · <a href="${esc(d.sourceUrl||'https://hh.kz/')}" target="_blank" rel="noopener noreferrer">${tr('sourceLink')} ↗</a> · ${tr('searchDate')}: ${esc(new Date(d.fetchedAt).toLocaleString(S.lang==='en'?'en-GB':S.lang==='kk'?'kk-KZ':'ru-RU'))}<br>${tr('sampleNote')}`;return `<div class="notice ${isImported?'warning':''}" style="margin:17px 0">${sourceBlock}</div><div class="grid"><div class="card"><div class="hint">${tr('resultCount')}</div><div style="font-size:31px;font-weight:850">${typeof d.found==='number'?d.found:'—'}</div><div class="hint">${tr('sampleSize')}: ${d.sampleSize}</div></div><div class="card"><h2>${tr('skillsChart')}</h2>${hits.length?hits.map(x=>`<div class="barline"><label title="${esc(x.name)}">${esc(x.name)}</label><div class="track"><div class="fill" style="width:${Math.round(x.count/max*100)}%"></div></div><b>${x.count}</b></div>`).join(''):`<p class="subtle" style="margin-top:10px">${tr('skillNone')}</p>`}</div></div>${agentReport(d)}<div class="section-row"><h2>${tr('jobList')}</h2><span class="state">${d.sampleSize}</span></div><div class="grid">${(d.vacancies||[]).map(v=>`<div class="job"><h3>${esc(v.title)}</h3><div class="hint">${esc(v.employer||'')}</div><p>${esc(v.requirements||'').slice(0,250)}</p><div class="salary">${salary(v.salary)}</div>${v.link?`<a class="btn outline small" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer" style="margin-top:12px">${tr('openVacancy')} ↗</a>`:''}</div>`).join('')}</div>`}
-function market(){return pageHeader('market')+accessPanel()+`<div class="notice" style="margin-bottom:16px">${tr('marketModesIntro')}</div><div class="card"><div class="fieldrow"><div class="field"><label for="job-query">${tr('jobQuery')}</label><input id="job-query" maxlength="75" placeholder="${tr('jobQueryPlaceholder')}" value="${esc(S.marketParams.query)}"></div><div class="field"><label for="job-city">${tr('location')}</label><select id="job-city">${cityList.map(([id,name])=>`<option value="${id}" ${id===S.marketParams.area?'selected':''}>${id==='40'?tr('cityCountry'):name}</option>`).join('')}</select></div></div><div class="btn-row"><button class="btn outline" data-action="jobs" ${marketBusy||agentBusy?'disabled':''}>${marketBusy?'<span class="spinner"></span> '+tr('loading'):tr('searchJobs')+' ↗'}</button><button class="btn" data-action="agent" ${marketBusy||agentBusy?'disabled':''}>${agentBusy?'<span class="spinner"></span> '+tr('agentBusy'):'✦ '+tr('agentButton')}</button></div><label class="agent-consent"><input type="checkbox" id="agent-share" ${S.shareAgentSkills?'checked':''}><span>${tr('agentShareSkills')}</span></label><p class="hint">${tr('agentPrivacy')}</p></div><section class="card import-dataset-card" style="margin-top:18px"><span class="state">${tr('marketDatasetMode')}</span><h2 style="margin:10px 0 7px">${tr('importTitle')}</h2><p class="subtle">${tr('importDesc')}</p><div class="btn-row" style="margin-top:15px"><button class="btn" data-action="defense-demo">✦ ${tr('demoSafe')}</button><button class="btn soft" data-action="import-dataset">⇧ ${tr('importChoose')}</button><a class="btn outline" href="/assets/example-vacancies-SYNTHETIC.json" download>${tr('importTemplate')} ↗</a><input hidden id="dataset-file" type="file" accept="application/json,.json"></div><label class="agent-consent" style="margin-top:12px"><input type="checkbox" id="dataset-ai-consent"><span>${tr('importAiConsent')}</span></label><p class="hint" style="margin-top:13px"><strong>${tr('demoMarketTitle')}</strong> · ${tr('demoSafeNote')} ${tr('importCaution')}</p></section><div id="market-results">${marketResults()}</div>${foot()}`}
+function market(){return pageHeader('market')+accessPanel()+`<div class="notice" style="margin-bottom:16px">${tr('marketModesIntro')}</div><div class="card"><div class="fieldrow"><div class="field"><label for="job-query">${tr('jobQuery')}</label><input id="job-query" maxlength="75" placeholder="${tr('jobQueryPlaceholder')}" value="${esc(S.marketParams.query)}"></div><div class="field"><label for="job-city">${tr('location')}</label><select id="job-city">${cityList.map(([id,name])=>`<option value="${id}" ${id===S.marketParams.area?'selected':''}>${id==='40'?tr('cityCountry'):name}</option>`).join('')}</select></div></div><div class="btn-row"><button class="btn outline" data-action="jobs" ${marketBusy||agentBusy?'disabled':''}>${marketBusy?'<span class="spinner"></span> '+tr('loading'):tr('searchJobs')+' ↗'}</button><button class="btn" data-action="agent" ${marketBusy||agentBusy?'disabled':''}>${agentBusy?'<span class="spinner"></span> '+tr('agentBusy'):'✦ '+tr('agentButton')}</button></div><label class="agent-consent"><input type="checkbox" id="agent-share" ${S.shareAgentSkills?'checked':''}><span>${tr('agentShareSkills')}</span></label><p class="hint">${tr('agentPrivacy')}</p></div><section class="card import-dataset-card" style="margin-top:18px"><span class="state">${tr('marketDatasetMode')}</span><h2 style="margin:10px 0 7px">${tr('importTitle')}</h2><p class="subtle">${tr('importDesc')}</p><div class="btn-row" style="margin-top:15px"><button class="btn" data-action="defense-demo">✦ ${tr('demoSafe')}</button><button class="btn soft" data-action="import-dataset">⇧ ${tr('importChoose')}</button><a class="btn outline" href="/assets/example-vacancies-SYNTHETIC.json" download>${tr('importTemplate')} ↗</a><input hidden id="dataset-file" type="file" accept="application/json,.json"></div><label class="agent-consent" style="margin-top:12px"><input type="checkbox" id="dataset-ai-consent"><span>${tr('datasetAIShare')}</span></label><p class="hint" style="margin-top:13px"><strong>${tr('demoMarketTitle')}</strong> · ${tr('demoSafeNote')} ${tr('importCaution')}</p></section><div id="market-results">${marketResults()}</div>${foot()}`}
 function audit(){let v=[],p=S.profile;if(!p.name.trim())v.push('auditName');if(!p.role.trim())v.push('auditRole');if(p.summary.trim().length<80)v.push('auditSummary');if(skills().length<3)v.push('auditSkills');if(!p.education.trim())v.push('auditEdu');if(!p.experience.trim())v.push('auditExp');if(!p.achievements.trim())v.push('auditAchievements');if(!/^\S+@\S+\.\S+$/.test(p.email.trim()))v.push('auditEmail');return v.length?v:['auditGood']}
 function auditView(){return `<div class="kpi"><div class="ico">◉</div><div><strong>${completed()}%</strong><div class="hint">${tr('auditScore')}</div></div></div><div class="meter"><span style="width:${completed()}%"></span></div><p class="notice warning" style="margin:15px 0">${tr('auditNote')}</p><button class="btn soft" data-action="audit">${tr('auditButton')}</button><div id="audit-output" style="margin-top:15px"></div>`}
 function assistantMarkdown(content) {
@@ -555,6 +585,21 @@ function aiReviewView(){
  <div class="ai-review-group"><h3>${tr('cvAiExample')}</h3><div class="script ai-review-example">${esc(cvReview.exampleRewrite)}</div></div>
  <div class="notice warning">${esc(cvReview.limitations)}</div></div>`;
 }
+function chatMarketContext(){
+ return (S.market?.vacancies||[]).slice(0,5).map(v=>({
+  title:String(v.title||'').slice(0,120),requirements:String(v.requirements||'').slice(0,380)
+ }));
+}
+function chatMarketControls(){
+ const vacancies=chatMarketContext();
+ if(!vacancies.length)return '';
+ return `<label class="agent-consent"><input type="checkbox" id="chat-market-share" ${chatMarketConsent===S.market?'checked':''} ${chatBusy?'disabled':''}>
+  <span>${tr('chatMarketShare')}</span></label>
+  <details class="hint"><summary>${tr('chatMarketPreview')}</summary><ul>
+  ${vacancies.map(v=>`<li><strong>${esc(v.title)}</strong> · ${esc(v.requirements)}</li>`).join('')}
+  </ul></details>`;
+}
+
 function assistant(){return pageHeader('assistant')+accessPanel()+aiProbeMarkup()+
  `<div class="grid" style="align-items:start">
  <div class="chat-shell"><div class="chat-title"><div style="font-size:26px">✦</div><div><h3>${tr('chatTitle')}</h3><p>${apiReady?tr('chatReady'):tr('chatOffline')}</p></div></div>
@@ -562,7 +607,7 @@ function assistant(){return pageHeader('assistant')+accessPanel()+aiProbeMarkup(
  <div class="chat-suggestions"><span class="hint">${tr('quickTitle')}</span>
  ${['quick1','quick2','quick3'].map(k=>`<button class="quick-chip" data-action="quick-prompt" data-prompt="${k}" >${tr(k)}</button>`).join('')}</div>
  <form id="chat-form" class="chat-controls"><textarea id="chat-input" placeholder="${tr('chatInput')}" aria-label="${tr('chatInput')}" maxlength="4000">${esc(chatDraft)}</textarea><button type="submit" class="btn" ${chatBusy?'disabled':''}>${tr('send')} ↗</button></form>
- <div class="chat-privacy"><p class="hint">${tr('chatSendPrivacy')}</p><label class="agent-consent"><input type="checkbox" id="chat-share" ${S.shareChatProfile?'checked':''}><span>${tr('chatShare')}</span></label><p class="hint">${aiProvider==='gemini'?tr('providerPrivacy'):(apiReady?tr('chatConsent'):tr('chatNotReady'))}</p></div></div>
+ <div class="chat-privacy"><p class="hint">${tr('chatSendPrivacy')}</p><label class="agent-consent"><input type="checkbox" id="chat-share" ${S.shareChatProfile?'checked':''}><span>${tr('chatShare')}</span></label>${chatMarketControls()}<p class="hint">${aiProvider==='gemini'?tr('providerPrivacy'):(apiReady?tr('chatConsent'):tr('chatNotReady'))}</p></div></div>
  <div class="card"><h2>${tr('auditTitle')}</h2><div style="margin-top:15px">${auditView()}</div><hr class="divider"><div class="btn-row"><button class="btn outline small" data-page="resume">${tr('edit')} CV ↗</button><button class="btn warn small" data-action="clear-chat">${tr('clearChat')}</button></div></div></div>
  ${draftPanel()}
  <section class="card cv-ai-section"><div class="section-row" style="margin:0 0 11px"><div><div class="eyebrow">✦ CAREER AI</div><h2>${tr('cvAiTitle')}</h2></div><span class="state">${tr(apiReady?'diagAiSet':'diagAiNo')}</span></div>
@@ -627,9 +672,22 @@ const PAGE_PATH={overview:'/',brand:'/brand',resume:'/cv',portfolio:'/portfolio'
 const PATH_PAGE=Object.fromEntries(Object.entries(PAGE_PATH).map(([k,v])=>[v,k]));
 if(typeof window !== 'undefined' && window.location && PATH_PAGE[window.location.pathname])S.page=PATH_PAGE[window.location.pathname];
 if(typeof window !== 'undefined' && typeof window.addEventListener === 'function')window.addEventListener('popstate',()=>{S.page=PATH_PAGE[window.location.pathname]||'overview';save();shell();window.scrollTo(0,0)});
-function navigate(page){S.page=page;if(typeof window !== 'undefined' && window.history && window.location && /^https?:$/.test(window.location.protocol) && window.location.pathname!==PAGE_PATH[page])window.history.pushState({},'',PAGE_PATH[page]);save();shell();if(typeof window!=='undefined'&&window.scrollTo)window.scrollTo(0,0)}
+function navigate(page){
+ S.page=page;
+ if(typeof window!=='undefined'&&window.history&&window.location&&/^https?:$/.test(window.location.protocol)&&window.location.pathname!==PAGE_PATH[page]){
+  window.history.pushState({},'',PAGE_PATH[page]+(demoWorkspace?'?demo=1':''));
+ }
+ save();shell();if(typeof window!=='undefined'&&window.scrollTo)window.scrollTo(0,0);
+}
+function workspaceBanner(){
+ if(!demoWorkspace)return '';
+ return `<div id="demo-workspace-banner" class="notice warning" style="margin-bottom:16px">
+  <p>${tr('demoWorkspaceNotice')}</p>
+  <a href="${PAGE_PATH[S.page]||'/'}" data-action="exit-demo">${tr('demoWorkspaceExit')}</a>
+ </div>`;
+}
 const sections={overview,brand,resume,portfolio,video,market,assistant,research,media};
-function renderPage(){const content=document.getElementById('content');if(content){content.innerHTML=sections[S.page]();if(S.page==='assistant'){const chat=document.getElementById('chat-body');if(chat)chat.scrollTop=chat.scrollHeight;}}}
+function renderPage(){const content=document.getElementById('content');if(content){content.innerHTML=workspaceBanner()+sections[S.page]();if(S.page==='assistant'){const chat=document.getElementById('chat-body');if(chat)chat.scrollTop=chat.scrollHeight;}}}
 function notify(text){let prev=document.querySelector('.toast');if(prev)prev.remove();const x=document.createElement('div');x.className='toast';x.role='status';x.textContent=text;document.body.append(x);setTimeout(()=>x.remove(),3200)}
 async function copy(text){try{await navigator.clipboard.writeText(text);notify(tr('copied'))}catch{notify(tr('error'))}}
 async function health(){try{const r=await fetch('/api/health');const d=await r.json();apiReady=Boolean(d.aiConfigured);aiProvider=d.aiProvider==='gemini'?'gemini':'openai';jobsReady=Boolean(d.jobsConfigured);demoProtected=Boolean(d.accessRequired)}catch{apiReady=false}if(['overview','assistant','market'].includes(S.page))renderPage()}
@@ -676,7 +734,11 @@ async function sendChat(retry=false){
  const request=new AbortController();
  chatRequest=request;
  pendingChat={role:'user',content:txt};
- const messages=[...S.messages.filter(m=>!m.aiError),pendingChat].slice(-10);
+ const market=chatMarketConsent===S.market?chatMarketContext():[];
+ chatMarketConsent=null;
+ // Older answers have unknown context. Keep them visible without forwarding them.
+ const history=S.messages.filter(m=>!m.aiError&&(m.role==='user'||m.reusable===true));
+ const messages=[...history,pendingChat].slice(-10).map(({role,content})=>({role,content}));
  if(!retry||chatDraft===txt)updateChatDraft('');
  failedChat=null;
  chatBusy=true;
@@ -684,12 +746,12 @@ async function sendChat(retry=false){
  try{
   const r=await fetch('/api/chat',{
    method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),signal:request.signal,
-   body:JSON.stringify({lang,shareProfile:S.shareChatProfile,profile:S.shareChatProfile?S.profile:{},messages,market:S.market?.vacancies?.slice(0,5)||[]})
+   body:JSON.stringify({lang,shareProfile:S.shareChatProfile,profile:S.shareChatProfile?S.profile:{},messages,...(market.length?{shareMarket:true,market}:{})})
   });
   const d=await r.json();
   if(!r.ok||!d.reply)throw Error(d.code||'AI_UPSTREAM');
   if(request.signal.aborted)return;
-  S.messages=[...S.messages.filter(m=>!m.aiError),pendingChat,{role:'assistant',content:String(d.reply).slice(0,4000)}].slice(-20);
+  S.messages=[...S.messages.filter(m=>!m.aiError),pendingChat,{role:'assistant',content:String(d.reply).slice(0,4000),reusable:market.length===0}].slice(-20);
   save();
  }catch(err){
   if(request.signal.aborted)return;
@@ -712,6 +774,11 @@ function updateChat(){
  body.scrollTop=body.scrollHeight;
  const input=document.getElementById('chat-input');
  if(input&&input.value!==chatDraft)input.value=chatDraft;
+ const marketShare=document.getElementById('chat-market-share');
+ if(marketShare){
+  marketShare.checked=chatMarketConsent===S.market;
+  marketShare.disabled=chatBusy;
+ }
  for(const button of document.querySelectorAll('#chat-form button,[data-action="generate-draft"]')){
   button.disabled=chatBusy||(button.dataset.action==='generate-draft'&&draftBusy);
  }
@@ -722,6 +789,7 @@ function clearChat(){
  chatRequest=null;
  pendingChat=null;
  failedChat=null;
+ chatMarketConsent=null;
  chatBusy=false;
  updateChatDraft('');
  S.messages=[];
@@ -740,7 +808,11 @@ async function reviewResume(){
  }catch(e){notify(apiError(e.message))}
  finally{cvReviewBusy=false;renderPage()}
 }
-function demoData(){const example={name:'Айдана Әли',role:'Junior Data Analyst',city:'Алматы',email:'demo@example.com',summary:'Мен деректер талдауы бағытында білімімді дамытып жүрген студентпін. Электрондық кестелермен жұмыс істеп, оқу жобаларында деректерді тазалау мен қарапайым визуализация жасауды үйреніп жүрмін.',skills:'Excel, SQL, Python',education:'Бакалавриат, 1-курс (ойдан шығарылған дерек)',experience:'Оқу жобасы: интернет-дүкеннің сатылым кестесіне талдау жасау',achievements:'Оқу жобасында 3 көрсеткішке арналған диаграмма дайындадым (демо мысал)',goal:'Деректер талдауы бойынша алғашқы тәжірибе жинау',strengths:'ұқыптылық, талдауға қызығушылық, жүйелі жұмыс',audience:'аналитика командалары мен жұмыс берушілер',value:'деректерді түсінікті қорытындыға айналдыру'};clearChat();S.profile={...blank().profile,...example};S.projects=[{name:'Сатылымдарды талдау (демо)',desc:'Ойдан шығарылған оқу жобасы: кестелерді тазалау, негізгі көрсеткіштерді шығару және диаграммалар жасау.',link:''}];S.demoActive=true;S.market=null;cvReview=null;save();renderPage();notify(tr('demoLoaded'))}
+function sampleWorkspace(){const example={name:'Айдана Әли',role:'Junior Data Analyst',city:'Алматы',email:'demo@example.com',summary:'Мен деректер талдауы бағытында білімімді дамытып жүрген студентпін. Электрондық кестелермен жұмыс істеп, оқу жобаларында деректерді тазалау мен қарапайым визуализация жасауды үйреніп жүрмін.',skills:'Excel, SQL, Python',education:'Бакалавриат, 1-курс (ойдан шығарылған дерек)',experience:'Оқу жобасы: интернет-дүкеннің сатылым кестесіне талдау жасау',achievements:'Оқу жобасында 3 көрсеткішке арналған диаграмма дайындадым (демо мысал)',goal:'Деректер талдауы бойынша алғашқы тәжірибе жинау',strengths:'ұқыптылық, талдауға қызығушылық, жүйелі жұмыс',audience:'аналитика командалары мен жұмыс берушілер',value:'деректерді түсінікті қорытындыға айналдыру'};
+ const lang=window.location.search.match(/(?:^|[?&])lang=(kk|ru|en)(?:&|$)/)?.[1]||'kk';
+ return {...blank(),lang,demoActive:true,profile:{...blank().profile,...example},
+  projects:[{name:'Сатылымдарды талдау (демо)',desc:'Ойдан шығарылған оқу жобасы: кестелерді тазалау, негізгі көрсеткіштерді шығару және диаграммалар жасау.',link:''}]};
+}
 function reset(){if(!confirm(tr('resetConfirm')))return;const keepLang=S.lang;clearChat();clearVideoPreview();S=blank();S.lang=keepLang;cvReview=null;cvReviewConsent=false;save();shell();notify(tr('allCleared'))}
 root.addEventListener('click',async e=>{const btn=e.target.closest('button');if(!btn)return;if(btn.dataset.page){navigate(btn.dataset.page);return}const action=btn.dataset.action;if(action==='toggle-theme'){theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem('careerbrand-theme-v7',theme)}catch{}shell();return}if(action==='generate-draft'){await generateDraft();return}
 if(action==='review-draft'){draftReview=true;draftReplacements.clear();renderPage();document.querySelector('[data-action="confirm-draft"]')?.focus();return}
@@ -748,9 +820,10 @@ if(action==='cancel-draft'){draftReview=false;draftReplacements.clear();renderPa
 if(action==='confirm-draft'){importDraft();return}
 if(action==='remove-video-preview'){clearVideoPreview();renderPage();return}
 if(action==='retry-chat'){await sendChat(true);return}
-if(action==='cv-ai-review'){await reviewResume();return}if(action==='import-dataset'){document.getElementById('dataset-file')?.click();return}if(action==='quick-prompt'){if(chatBusy)return;const prompt=tr(btn.dataset.prompt);updateChatDraft(prompt);const field=document.getElementById('chat-input');if(field)field.value=prompt;await sendChat();return}if(action==='demo'){demoData();return}if(action==='defense-demo'){loadDefenseDemo();return}if(action==='reset'){reset();return}if(action==='print'){window.print();return}if(action==='copy-script'){await copy(videoScript());return}if(action==='copy-brand'){await copy(brandStatement());return}if(action==='check-services'){await checkServices();return}if(action==='probe-ai'){await probeAI();return}if(action==='save-demo-code'){const val=document.getElementById('demo-code')?.value.trim()||'';if(!val){notify(tr('accessMissing'));return}accessCode=val;try{sessionStorage.setItem('careerbrand-demo-code',accessCode)}catch{}serviceCheck=null;renderPage();notify(tr('accessSaved'));return}if(action==='clear-demo-code'){accessCode='';try{sessionStorage.removeItem('careerbrand-demo-code')}catch{}serviceCheck=null;aiProbe=null;renderPage();notify(tr('accessCleared'));return}if(action==='export-backup'){exportBackup();return}if(action==='import-backup'){document.getElementById('backup-file')?.click();return}if(action==='edit-project'){const ix=Number(btn.dataset.id);const proj=S.projects[ix];if(!proj)return;editingProjectId=ix;renderPage();document.getElementById('project-name').value=proj.name;document.getElementById('project-desc').value=proj.desc;document.getElementById('project-link').value=proj.link||'';document.getElementById('project-name').focus();return}if(action==='add-project'){const name=document.getElementById('project-name')?.value.trim(),desc=document.getElementById('project-desc')?.value.trim(),link=document.getElementById('project-link')?.value.trim();if(!name||!desc){notify(tr('required'));return}if(link&&!/^https?:\/\//i.test(link)){notify('https://');return}const project={name:name.slice(0,140),desc:desc.slice(0,1500),link:link.slice(0,500)};const updated=editingProjectId>=0;if(updated)S.projects[editingProjectId]=project;else S.projects.push(project);editingProjectId=-1;save();renderPage();notify(tr(updated?'projectUpdated':'projectAdded'));return}if(action==='remove-project'){S.projects.splice(Number(btn.dataset.id),1);editingProjectId=-1;save();renderPage();notify(tr('projectRemoved'));return}if(action==='jobs'){await getJobs();return}if(action==='agent'){await getAgent();return}if(action==='audit'){const out=document.getElementById('audit-output');out.innerHTML=audit().map(k=>`<div class="auto-check"><b>✓</b><span>${tr(k)}</span></div>`).join('');return}if(action==='clear-chat'){clearChat();renderPage();return}});
+if(action==='cv-ai-review'){await reviewResume();return}if(action==='import-dataset'){document.getElementById('dataset-file')?.click();return}if(action==='quick-prompt'){if(chatBusy)return;const prompt=tr(btn.dataset.prompt);updateChatDraft(prompt);const field=document.getElementById('chat-input');if(field)field.value=prompt;await sendChat();return}if(action==='defense-demo'){loadDefenseDemo();return}if(action==='reset'){reset();return}if(action==='print'){window.print();return}if(action==='copy-script'){await copy(videoScript());return}if(action==='copy-brand'){await copy(brandStatement());return}if(action==='check-services'){await checkServices();return}if(action==='probe-ai'){await probeAI();return}if(action==='save-demo-code'){const val=document.getElementById('demo-code')?.value.trim()||'';if(!val){notify(tr('accessMissing'));return}accessCode=val;try{sessionStorage.setItem('careerbrand-demo-code',accessCode)}catch{}serviceCheck=null;renderPage();notify(tr('accessSaved'));return}if(action==='clear-demo-code'){accessCode='';try{sessionStorage.removeItem('careerbrand-demo-code')}catch{}serviceCheck=null;aiProbe=null;renderPage();notify(tr('accessCleared'));return}if(action==='export-backup'){exportBackup();return}if(action==='import-backup'){document.getElementById('backup-file')?.click();return}if(action==='edit-project'){const ix=Number(btn.dataset.id);const proj=S.projects[ix];if(!proj)return;editingProjectId=ix;renderPage();document.getElementById('project-name').value=proj.name;document.getElementById('project-desc').value=proj.desc;document.getElementById('project-link').value=proj.link||'';document.getElementById('project-name').focus();return}if(action==='add-project'){const name=document.getElementById('project-name')?.value.trim(),desc=document.getElementById('project-desc')?.value.trim(),link=document.getElementById('project-link')?.value.trim();if(!name||!desc){notify(tr('required'));return}if(link&&!/^https?:\/\//i.test(link)){notify('https://');return}const project={name:name.slice(0,140),desc:desc.slice(0,1500),link:link.slice(0,500)};const updated=editingProjectId>=0;if(updated)S.projects[editingProjectId]=project;else S.projects.push(project);editingProjectId=-1;save();renderPage();notify(tr(updated?'projectUpdated':'projectAdded'));return}if(action==='remove-project'){S.projects.splice(Number(btn.dataset.id),1);editingProjectId=-1;save();renderPage();notify(tr('projectRemoved'));return}if(action==='jobs'){await getJobs();return}if(action==='agent'){await getAgent();return}if(action==='audit'){const out=document.getElementById('audit-output');out.innerHTML=audit().map(k=>`<div class="auto-check"><b>✓</b><span>${tr(k)}</span></div>`).join('');return}if(action==='clear-chat'){clearChat();renderPage();return}});
 root.addEventListener('input',e=>{if(e.target.id==='chat-input'){updateChatDraft(e.target.value);return;}const meta=e.target.dataset.meta;if(meta&&['name','major','school','supervisor'].includes(meta)){S.meta[meta]=e.target.value.slice(0,140);save();const f=document.querySelector('.footer');if(f)f.innerHTML=`<strong>CareerBrand AI</strong> · Нархоз университеті · ${esc(S.meta.school||tr('authorPlaceholder'))}<br>${tr('subject')} · ${esc(S.meta.major||tr('authorPlaceholder'))} · ${esc(S.meta.name||tr('authorPlaceholder'))} · © 2026<br><span>${tr('storage')}</span>`;return}const key=e.target.dataset.field;if(!key)return;S.profile[key]=e.target.value.slice(0,2500);save();if(S.page==='resume'){const cv=document.getElementById('cv-paper');if(cv)cv.innerHTML=cvPaper();const bar=document.querySelector('.completion-bar');if(bar)bar.style.width=completed()+'%';const label=document.getElementById('cv-completion');if(label)label.textContent=tr('completion')+': '+completed()+'%'}if(S.page==='brand'){const element=document.getElementById('brand-text');if(element)element.textContent=brandStatement()}});
 root.addEventListener('change',e=>{if(e.target.id==='draft-consent'){draftConsent=e.target.checked}
+if(e.target.id==='chat-market-share'){chatMarketConsent=e.target.checked?S.market:null}
 if(e.target.id==='draft-language'){draftLang=e.target.value}
 if(e.target.dataset.draftReplace){
  const field=e.target.dataset.draftReplace;
