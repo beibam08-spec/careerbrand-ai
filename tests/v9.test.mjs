@@ -35,11 +35,12 @@ test('v9 offline demo has grounded, explicitly synthetic skill counts in Kazakh,
    assert.ok(content.innerHTML.includes('defense-demo'),lang+' button absent');
    assert.ok(content.innerHTML.includes('import-dataset'),lang+' import absent');
  }
- vm.runInContext(`notify=()=>{}; S.lang='kk'; loadDefenseDemo();`,ctx);
- const result=vm.runInContext('({market:S.market,profile:S.profile,lang:S.lang})',ctx);
+ vm.runInContext(`notify=()=>{}; S.lang='kk'; S.profile.name='Saved profile'; S.projects=[{name:'Saved project'}]; loadDefenseDemo();`,ctx);
+ const result=vm.runInContext('({market:S.market,profile:S.profile,projects:S.projects,lang:S.lang})',ctx);
  assert.equal(result.market.sampleKind,'synthetic');
  assert.equal(result.market.offlineRules,true);
- assert.ok(result.profile.name.includes('Айдана'));
+ assert.equal(result.profile.name,'Saved profile');
+ assert.equal(result.projects[0].name,'Saved project');
  assert.ok(content.innerHTML.includes('ОЙДАН ШЫҒАРЫЛҒАН'));
 });
 
