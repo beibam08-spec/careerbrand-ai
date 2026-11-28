@@ -11,13 +11,14 @@ const appSource=await readFile(new URL('app.js',root),'utf8');
 const json=JSON.parse(await readFile(new URL('assets/example-vacancies-SYNTHETIC.json',root),'utf8'));
 const freePort=()=>new Promise(resolve=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p))})});
 
-function clientContext(){
+function clientContext({source=appSource,search='',stored=new Map(),session=new Map()}={}){
  const content={innerHTML:''};const app={innerHTML:'',addEventListener(){}};
  const ctx=vm.createContext({document:{documentElement:{lang:'kk',dataset:{}},getElementById:id=>id==='app'?app:id==='content'?content:null,querySelector:()=>null},
- localStorage:{getItem:()=>null,setItem(){}},sessionStorage:{getItem:()=>null},location:{protocol:'file:'},
- console,setTimeout,clearTimeout,Intl,URL,encodeURIComponent,confirm:()=>true,window:{print(){}},
+ localStorage:{getItem:key=>stored.get(key),setItem:(key,value)=>stored.set(key,value)},
+ sessionStorage:{getItem:key=>session.get(key),setItem:(key,value)=>session.set(key,value)},location:{protocol:'file:'},
+ console,setTimeout,clearTimeout,Intl,URL,encodeURIComponent,confirm:()=>true,window:{print(){},location:{search}},
  fetch:async()=>({json:async()=>({aiConfigured:false})})});
- vm.runInContext(appSource,ctx);return {ctx,content};
+ vm.runInContext(source,ctx);return {ctx,content};
 }
 
 test('v9 offline demo has grounded, explicitly synthetic skill counts in Kazakh, Russian and English',()=>{
@@ -35,11 +36,12 @@ test('v9 offline demo has grounded, explicitly synthetic skill counts in Kazakh,
    assert.ok(content.innerHTML.includes('defense-demo'),lang+' button absent');
    assert.ok(content.innerHTML.includes('import-dataset'),lang+' import absent');
  }
- vm.runInContext(`notify=()=>{}; S.lang='kk'; loadDefenseDemo();`,ctx);
- const result=vm.runInContext('({market:S.market,profile:S.profile,lang:S.lang})',ctx);
+ vm.runInContext(`notify=()=>{}; S.lang='kk'; S.profile.name='Saved profile'; S.projects=[{name:'Saved project'}]; loadDefenseDemo();`,ctx);
+ const result=vm.runInContext('({market:S.market,profile:S.profile,projects:S.projects,lang:S.lang})',ctx);
  assert.equal(result.market.sampleKind,'synthetic');
  assert.equal(result.market.offlineRules,true);
- assert.ok(result.profile.name.includes('Айдана'));
+ assert.equal(result.profile.name,'Saved profile');
+ assert.equal(result.projects[0].name,'Saved project');
  assert.ok(content.innerHTML.includes('ОЙДАН ШЫҒАРЫЛҒАН'));
 });
 
@@ -73,4 +75,25 @@ test('v9 offline preview is a single openable file with same demo code and first
  assert.ok(preview.includes('localDatasetAnalysis'));
  assert.ok(preview.includes('assets/concept-${n}.webp'));
  assert.ok(!preview.includes('src="/app.js"'));
+});
+
+test('standalone preview keeps sample CV and changes out of personal storage',async()=>{
+ const preview=await readFile(new URL('PREVIEW-OFFLINE.html',root),'utf8');
+ const source=preview.match(/<script>([\s\S]*?)<\/script>/)[1];
+ const saved=JSON.stringify({lang:'kk',profile:{name:'Saved name'},projects:[{name:'Saved project'}],
+  messages:[{role:'user',content:'Saved chat question'}]});
+ const stored=new Map([['careerbrand-v1',saved]]);
+ const session=new Map();
+ const {ctx,content}=clientContext({source,search:'?demo=1&lang=kk',stored,session});
+ assert.match(content.innerHTML,/demo-workspace-banner/);
+ assert.equal(vm.runInContext('S.profile.name',ctx),'Айдана Әли');
+
+ vm.runInContext("S.profile.name='Sample-only changed name'; save();",ctx);
+ assert.equal(stored.get('careerbrand-v1'),saved);
+ assert.equal(JSON.parse(session.get('careerbrand-demo-v1')).profile.name,'Sample-only changed name');
+ assert.equal(vm.runInContext('S.messages.length',ctx),0);
+ const personal=clientContext({source,stored,session});
+ assert.equal(vm.runInContext('S.profile.name',personal.ctx),'Saved name');
+ assert.equal(vm.runInContext('S.projects[0].name',personal.ctx),'Saved project');
+ assert.equal(vm.runInContext('S.messages[0].content',personal.ctx),'Saved chat question');
 });
