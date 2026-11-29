@@ -15,7 +15,7 @@ test('dated manual vacancy sample carries provenance and avoids live or syntheti
   const d=await sample();
   assert.equal(d.synthetic, false);
   assert.equal(d.collectedAt, '2026-11-29');
-  assert.match(d.source, /Taylor\\.kz/);
+  assert.match(d.source, /Taylor\.kz/);
   assert.equal(d.vacancies.length, 7);
   const links=new Set();
   for(const job of d.vacancies) {
@@ -46,7 +46,7 @@ test('one-click sample uses the same consent-aware import and server asset allow
   const [app,server]=await Promise.all([readFile(appURL,'utf8'),readFile(serverURL,'utf8')]);
   assert.match(app, /data-action="curated-dataset"/);
   assert.match(app, /async function loadCuratedDataset/);
-  assert.match(app, /await importDataset\\(new Blob/);
-  assert.match(app, /const aiConsent=document\\.getElementById\\('dataset-ai-consent'\\)/);
-  assert.match(server, /files\\.set\\('\/assets\/vacancies-almaty-python-2026-11-29\\.json'/);
+  assert.match(app, /await importDataset\(new Blob/);
+  assert.match(app, /const aiConsent=document\.getElementById\('dataset-ai-consent'\)/);
+  assert.match(server, /files\.set\('\/assets\/vacancies-almaty-python-2026-11-29\.json'/);
 });
