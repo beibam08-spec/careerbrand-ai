@@ -42,6 +42,8 @@ function devTools(socket) {
 const synthetic = '1-курс студентімін. Деректер талдаушысы болғым келеді. Python білемін. Python үйренуім керек пе? I have zero experience with Excel. Tech Cup алсам ше? Жобам: сату кестесін талдау.';
 const reply = '**Кәсіби түйіндеме**\n1. Қай мамандықта оқисың?\n2. Жоба нәтижесі қандай?\n[Resource](https://example.com/guide)\n[Blocked](javascript:alert(1))\n```\n<unsafe>\n```\n<img src=x onerror="window.__injected=true">';
 const marketMarker='PRIVATE_IMPORT_CONTEXT_FIXTURE';
+const challengeMarker='PRIVATE_CAPTCHA_STATE_FIXTURE';
+let headhunterCalls = 0;
 let failing = true;
 const fixture = await mockGemini(({generationConfig, contents}) => {
   if (generationConfig.responseSchema) return {text:JSON.stringify({
@@ -51,7 +53,17 @@ const fixture = await mockGemini(({generationConfig, contents}) => {
   if (failing && contents.at(-1).parts[0].text.includes('Тексеру 503')) return {status:503};
   const text=contents.at(-1).parts[0].text;
   return {text:text.includes(marketMarker)?`${reply}\n${marketMarker}`:reply};
-});
+}, {headhunter:(req,res)=>{
+  const query = new URL(req.url,'http://fixture').searchParams;
+  assert.equal(query.get('text'),'Python Developer');
+  assert.equal(query.get('area'),'160');
+  headhunterCalls++;
+  res.writeHead(403,{'Content-Type':'application/json'});
+  res.end(JSON.stringify({errors:[{
+    type:'captcha_required',value:'captcha_required',
+    captcha_url:`https://hh.ru/account/captcha?state=${challengeMarker}`
+  }]}));
+}});
 
 const profile = await mkdtemp(join(tmpdir(),'careerbrand-browser-'));
 const browser = spawn(process.env.CHROMIUM_BIN || 'chromium', [
@@ -200,6 +212,22 @@ try {
   await click(action('remove-video-preview'));
   assert.equal(await evaluate(`Boolean(${css('#video-preview-player')})`),false);
 
+  await set('#language','kk','change');
+  await click('[data-page="market"]');
+  await set('#job-query','Python Developer');
+  await click(action('jobs'));
+  await wait(`${css('#market-results [role="alert"]')}?.textContent.includes('CAPTCHA')`, 'Kazakh CAPTCHA warning did not render');
+  assert.equal(await evaluate('document.querySelectorAll("#market-results .job").length'),0);
+  assert.equal(await evaluate('Boolean(document.querySelector("#market-results .empty"))'),false);
+  assert.doesNotMatch(await evaluate(`${css('#market-results')}.textContent`),new RegExp(challengeMarker));
+
+  await click('[data-page="overview"]');
+  await click(action('check-services'));
+  await wait(`${css('#diagnostic-output')}?.textContent.includes('403')`,'HeadHunter status did not render');
+  assert.match(await evaluate(`${css('#diagnostic-output')}.textContent`),/OAuth токені бапталмаған/);
+  assert.doesNotMatch(await evaluate(`${css('#diagnostic-output')}.textContent`),new RegExp(challengeMarker));
+  assert.equal(headhunterCalls,2);
+
   await click('[data-page="market"]');
   const callsBeforeDemo = fixture.requests.length;
   await click(action('defense-demo'));
@@ -208,10 +236,10 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("#market-results .job a").length'),0);
   assert.equal(fixture.requests.length,callsBeforeDemo);
 
-  const uploadDataset = (title, requirements) => evaluate(`(() => {
+  const uploadDataset = (title, requirements, synthetic=true) => evaluate(`(() => {
     const input=document.querySelector('#dataset-file');
     const file=new File([JSON.stringify({
-      synthetic:true, source:'Chromium synthetic dataset', vacancies:[
+      synthetic:${synthetic}, source:'Chromium regression dataset source', vacancies:[
         {title:${JSON.stringify(title)},requirements:${JSON.stringify(requirements)}},
         {title:'Spreadsheet specialist',requirements:'Excel and SQL for reports'}
       ]
@@ -225,8 +253,9 @@ try {
     `${css('#market-results')}?.textContent.includes(${JSON.stringify(title)})`, 'Imported dataset did not render'
   );
 
-  await uploadDataset('Private sample', marketMarker+' Python and SQL');
+  await uploadDataset('Private sample', marketMarker+' Python and SQL',false);
   await waitForMarket('Private sample');
+  assert.match(await evaluate(`${css('#market-results')}.textContent`),/Chromium regression dataset source/);
   assert.equal(fixture.requests.length,callsBeforeDemo);
   assert.equal(await evaluate(`Boolean(${css('#market-results .agent-ai-body')})`),false);
 
@@ -291,7 +320,7 @@ try {
   await click('[data-page="media"]');
   assert.match(await evaluate(`${css('.promo-video source')}.src`),/careerbrand-intro\.mp4$/);
 
-  console.log('Chromium passed: 503, editable chat, retry, safe Markdown, clear, consent, draft, denied fact exclusion, conflict protection, persistent CV edits, PDF text, 390px layout, languages, theme, portfolio, video script and local playback, synthetic and AI market reports, per-request market consent, isolated sample workspace, and media.');
+  console.log('Chromium passed: 503, editable chat, retry, safe Markdown, clear, consent, draft, denied fact exclusion, conflict protection, persistent CV edits, PDF text, 390px layout, languages, theme, portfolio, video script and local playback, HeadHunter CAPTCHA diagnostics, sourced and AI market reports, per-request market consent, isolated sample workspace, and media.');
 } finally {
   socket?.close();
   if (browser.pid && browser.exitCode===null && browser.signalCode===null) {

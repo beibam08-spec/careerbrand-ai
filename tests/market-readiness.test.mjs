@@ -17,7 +17,7 @@ async function launch(env){
   const child=spawn(process.execPath,[new URL('../server.mjs',import.meta.url).pathname],{env:{...process.env,PORT:String(port),HOST:'127.0.0.1',NODE_ENV:'test',AI_PROVIDER:'openai',OPENAI_API_KEY:'',HH_TOKEN:'',DEMO_ACCESS_CODE:'',...env},stdio:['ignore','pipe','pipe']});
   let out='';child.stdout.on('data',d=>out+=String(d));child.stderr.on('data',d=>out+=String(d));
   for(let i=0;i<70;i++){
-    try{const r=await fetch(url+'/api/health');if(r.ok)return {child,url};}catch{}
+    try{const r=await fetch(url+'/api/health');if(r.ok)return {child,url,logs:()=>out};}catch{}
     await new Promise(r=>setTimeout(r,60));
   }
   child.kill();throw new Error(`server did not start: ${out}`);
@@ -80,31 +80,105 @@ test('configured model replies in all three languages and agent includes grounde
   }finally{p.child.kill();await new Promise(r=>upstream.server.close(r));}
 });
 
-test('HeadHunter errors stay distinct from a genuine empty search result', async () => {
+const marker = 'sensitive-provider-payload-fixture';
+const diagnosticsCases = [
+  {query:'missing credentials',status:401,code:'HH_TOKEN_MISSING'},
+  {query:'oauth missing',status:403,code:'HH_TOKEN_MISSING',error:{type:'oauth',value:'bad_authorization'}},
+  {query:'forbidden',status:403,code:'HH_ACCESS_DENIED',contentType:'text/html'},
+  {query:'captcha challenge',status:403,code:'HH_CAPTCHA_REQUIRED',
+    error:{type:'captcha_required',value:'captcha_required',captcha_url:`https://hh.ru/account/captcha?state=${marker}`}},
+  {query:'captcha redirect',status:302,code:'HH_CAPTCHA_REQUIRED',
+    location:`https://hh.ru/account/captcha?state=${marker}`},
+  {query:'untrusted redirect',status:302,code:'HH_REDIRECT',location:`/must-not-follow?${marker}`},
+  {query:'limited',status:429,code:'HH_RATE_LIMIT',retryAfterSeconds:35},
+  {query:'user agent',status:400,code:'HH_BAD_USER_AGENT',error:{type:'bad_user_agent',value:'blacklisted'}},
+  {query:'broken',status:200,code:'HH_BAD_RESPONSE',payload:{message:marker}},
+  {query:'invalid items',status:200,code:'HH_BAD_RESPONSE',payload:{items:[null]}}
+];
+
+test('HeadHunter statuses, CAPTCHA, and rate limits stay distinct from no results', async () => {
+  let redirected = false;
   const mock = await serve((req, res) => {
-    const query = new URL(req.url, 'http://test').searchParams.get('text');
-    const status = {forbidden:403, limited:429}[query] || 200;
-    const payload = query === 'broken' ? {message:'unexpected payload'}
-      : query === 'invalid items' ? {items:[null]}
-        : {found:0, items:[]};
-    res.writeHead(status, {'Content-Type':'application/json'});
-    res.end(JSON.stringify(payload));
+    const url = new URL(req.url, 'http://test');
+    redirected ||= url.pathname === '/must-not-follow';
+    const current = diagnosticsCases.find(entry => entry.query === url.searchParams.get('text'));
+    const headers = {'Content-Type':current?.contentType || 'application/json'};
+    if (current?.location) headers.Location = current.location;
+    if (current?.retryAfterSeconds) headers['Retry-After'] = String(current.retryAfterSeconds);
+    res.writeHead(current?.status || 200, headers);
+    res.end(current?.contentType ? `<html>${marker}</html>`
+      : JSON.stringify(current?.payload || (current?.error ? {errors:[current.error],description:marker}
+        : {found:0,items:[]})));
   });
-  const {child, url} = await launch({TEST_HH_ENDPOINT:mock.url+'/vacancies'});
+  const {child, url, logs} = await launch({TEST_HH_ENDPOINT:mock.url+'/vacancies'});
   try {
-    for (const [query, expected] of [
-      ['forbidden', 'HH_AUTH_REQUIRED'], ['limited', 'HH_RATE_LIMIT'],
-      ['broken', 'HH_BAD_RESPONSE'], ['invalid items', 'HH_BAD_RESPONSE']
-    ]) {
+    for (const {query,status,code,retryAfterSeconds} of diagnosticsCases) {
       const response = await fetch(`${url}/api/jobs?query=${encodeURIComponent(query)}`);
       assert.equal(response.status, 502, query);
-      assert.equal((await response.json()).code, expected, query);
+      assert.deepEqual(await response.json(),{
+        code,httpStatus:status,tokenConfigured:false,
+        ...(retryAfterSeconds === undefined ? {} : {retryAfterSeconds})
+      },query);
     }
+    assert.equal(redirected, false);
     const empty = await fetch(url+'/api/jobs?query=empty');
     assert.equal(empty.status, 200);
     assert.equal((await empty.json()).sampleSize, 0);
+    assert.match(logs(), /careerbrand_headhunter_failure/);
+    assert.doesNotMatch(logs(), new RegExp(marker));
   } finally {
     child.kill();
     await new Promise(resolve => mock.server.close(resolve));
+  }
+});
+
+test('OAuth errors and the fresh Almaty probe preserve only sanitized diagnostics', async () => {
+  let checked = 0;
+  const secret = 'mock-headhunter-private-token';
+  const contact = 'private-contact@example.edu';
+  const failures = new Map([
+    ['rejected',['bad_authorization','HH_TOKEN_REJECTED']],
+    ['expired',['token_expired','HH_TOKEN_EXPIRED']],
+    ['revoked',['token_revoked','HH_TOKEN_REVOKED']],
+    ['removed application',['application_not_found','HH_APPLICATION_NOT_FOUND']],
+    ['scope',['user_auth_expected','HH_TOKEN_SCOPE']]
+  ]);
+  const mock = await serve((req,res)=>{
+    assert.equal(req.headers.authorization,`Bearer ${secret}`);
+    const url = new URL(req.url,'http://test');
+    const query = url.searchParams.get('text');
+    const error = failures.get(query)?.[0];
+    if (query === 'Python Developer') {
+      assert.equal(url.searchParams.get('area'),'160');
+      assert.equal(url.searchParams.get('host'),'hh.kz');
+      checked++;
+    }
+    res.writeHead(error || checked === 2 ? 403 : 200,{'Content-Type':'application/json'});
+    res.end(JSON.stringify(error || checked === 2
+      ? {errors:[{type:'oauth',value:error||'token_expired',extra:secret}], contact, request:query}
+      : {found:0,items:[]}));
+  });
+  const {child,url,logs} = await launch({
+    TEST_HH_ENDPOINT:mock.url+'/vacancies',HH_CONTACT_EMAIL:contact,HH_TOKEN:secret
+  });
+  try {
+    for (const [query,[,code]] of failures) {
+      const response = await fetch(url+'/api/jobs?query='+encodeURIComponent(query));
+      assert.deepEqual(await response.json(), {code,httpStatus:403,tokenConfigured:true});
+    }
+    const first = await fetch(url+'/api/jobs?query=Python%20Developer&area=160');
+    assert.equal(first.status,200);
+    const probe = await (await fetch(url+'/api/check-services')).json();
+    assert.equal(checked,2,'probe should bypass the successful cache entry');
+    assert.equal(probe.jobsStatus,'unavailable');
+    assert.deepEqual(probe.jobsDiagnostic,{code:'HH_TOKEN_EXPIRED',httpStatus:403,tokenConfigured:true});
+    assert.match(logs(), /HH_TOKEN_EXPIRED/);
+    for (const privateValue of [secret,contact,'Python Developer']) {
+      assert.ok(!logs().includes(privateValue));
+      assert.ok(!JSON.stringify(probe).includes(privateValue));
+    }
+  } finally {
+    child.kill();
+    await new Promise(resolve=>mock.server.close(resolve));
   }
 });
