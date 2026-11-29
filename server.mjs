@@ -320,6 +320,7 @@ for (let n=1;n<=5;n++) files.set(`/assets/frame-${String(n).padStart(2,'0')}.jpg
 files.set('/assets/careerbrand-intro.mp4',['assets/careerbrand-intro.mp4','video/mp4']);
 files.set('/assets/career-ambient.mp3',['assets/career-ambient.mp3','audio/mpeg']);
 files.set('/assets/example-vacancies-SYNTHETIC.json',['assets/example-vacancies-SYNTHETIC.json','application/json; charset=utf-8']);
+files.set('/assets/vacancies-almaty-python-2026-11-29.json',['assets/vacancies-almaty-python-2026-11-29.json','application/json; charset=utf-8']);
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
