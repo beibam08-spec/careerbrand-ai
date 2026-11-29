@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { analyzeVacancies, ruleReport } from './agent.mjs';
+import { headHunterFailure } from './headhunter.mjs';
 import { generateAI as generateOpenAI, CV_REVIEW_FORMAT, validateReview } from './openai.mjs';
 import { generateGemini } from './gemini.mjs';
 import { CV_DRAFT_FORMAT, CV_DRAFT_INSTRUCTIONS, validateCVDraft } from './cv-draft.mjs';
@@ -16,8 +17,8 @@ const AI_PROVIDER = process.env.AI_PROVIDER === 'gemini' ? 'gemini' : 'openai';
 const API_KEY = AI_PROVIDER === 'gemini' ? (process.env.GEMINI_API_KEY || '') : (process.env.OPENAI_API_KEY || '');
 const MODEL = AI_PROVIDER === 'gemini' ? (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite') : (process.env.OPENAI_MODEL || 'gpt-4.1-mini');
 const generateAI = args => AI_PROVIDER === 'gemini' ? generateGemini(args) : generateOpenAI(args);
-const HH_CONTACT_EMAIL = process.env.HH_CONTACT_EMAIL || '';
-const HH_TOKEN = process.env.HH_TOKEN || '';
+const HH_CONTACT_EMAIL = (process.env.HH_CONTACT_EMAIL || '').trim();
+const HH_TOKEN = (process.env.HH_TOKEN || '').trim();
 const HH_READY = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(HH_CONTACT_EMAIL);
 const VERSION = '13.0.0';
 // Optional shared passcode for a private university demonstration.
@@ -171,11 +172,18 @@ async function reviewCV(req,res){
   const review=validateReview(result.text);
   return review?json(res,{review,model:MODEL,lang,source:'AI',providedFactsOnly:true}):json(res,{code:'AI_INVALID_FORMAT'},502);
 }
-async function fetchJobsData(query, area) {
+function jobsDiagnostic(error) {
+  return {
+    code:error.code, httpStatus:error.httpStatus ?? null, tokenConfigured:Boolean(HH_TOKEN),
+    ...(Number.isSafeInteger(error.retryAfterSeconds) ? {retryAfterSeconds:error.retryAfterSeconds} : {})
+  };
+}
+
+async function fetchJobsData(query, area, {fresh = false} = {}) {
   if (!HH_READY && process.env.NODE_ENV !== 'test') throw Object.assign(new Error('HH_CONTACT_REQUIRED'), { code: 'HH_CONTACT_REQUIRED' });
   const cacheKey = `${area}::${query.toLowerCase()}`;
   const previous = cache.get(cacheKey);
-  if (previous && Date.now() - previous.at < 300_000) return { ...previous.payload, cache: true };
+  if (!fresh && previous && Date.now() - previous.at < 300_000) return { ...previous.payload, cache: true };
   const api = new URL(process.env.NODE_ENV === 'test' && process.env.TEST_HH_ENDPOINT ? process.env.TEST_HH_ENDPOINT : 'https://api.hh.ru/vacancies');
   api.searchParams.set('text', query);
   api.searchParams.set('area', area);
@@ -184,16 +192,14 @@ async function fetchJobsData(query, area) {
   api.searchParams.set('page', '0');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15_000);
+  let httpStatus = null;
   try {
     const userAgent = `CareerBrandAI/${VERSION} (${HH_READY ? HH_CONTACT_EMAIL : 'testing@example.com'})`;
     const headers = {'User-Agent':userAgent, 'HH-User-Agent':userAgent, Accept:'application/json'};
     if (HH_TOKEN) headers.Authorization = `Bearer ${HH_TOKEN}`;
-    const resp = await fetch(api, {signal:controller.signal, headers, redirect:'error'});
-    if (!resp.ok) {
-      const code = [401,403].includes(resp.status) ? 'HH_AUTH_REQUIRED'
-        : resp.status === 429 ? 'HH_RATE_LIMIT' : 'HH_UNAVAILABLE';
-      throw Object.assign(new Error(code), {code, httpStatus:resp.status});
-    }
+    const resp = await fetch(api, {signal:controller.signal, headers, redirect:'manual'});
+    httpStatus = resp.status;
+    if (!resp.ok) throw await headHunterFailure(resp, Boolean(HH_TOKEN));
     const d = await resp.json().catch(error => {
       if (error.name === 'AbortError') throw error;
       return null;
@@ -216,9 +222,13 @@ async function fetchJobsData(query, area) {
     if (cache.size > 100) cache.delete(cache.keys().next().value);
     return result;
   } catch (err) {
-    if (err.name === 'AbortError') throw Object.assign(new Error('HH_TIMEOUT'), { code: 'HH_TIMEOUT' });
-    if (err.code) throw err;
-    throw Object.assign(new Error('HH_NETWORK'), { code: 'HH_NETWORK' });
+    const code = err.name === 'AbortError' ? 'HH_TIMEOUT'
+      : typeof err.code === 'string' && err.code.startsWith('HH_') ? err.code : 'HH_NETWORK';
+    const failure = Object.assign(new Error(code), {
+      code, httpStatus, retryAfterSeconds:err.retryAfterSeconds
+    });
+    console.warn('[careerbrand_headhunter_failure]', JSON.stringify(jobsDiagnostic(failure)));
+    throw failure;
   } finally { clearTimeout(timer); }
 }
 async function jobs(req, res, url) {
@@ -229,7 +239,7 @@ async function jobs(req, res, url) {
     const data = await fetchJobsData(query, area);
     return json(res, {...data, analysis:analyzeVacancies(data.vacancies)});
   }
-  catch(err) { return json(res, { code: err.code || 'HH_NETWORK', httpStatus: err.httpStatus || null }, 502); }
+  catch(err) { return json(res, jobsDiagnostic(err), 502); }
 }
 async function getAiMarketReport(lang, query, data, analysis, profile){
   const excerpt=data.vacancies.slice(0,12).map(v=>({title:v.title,requirements:v.requirements.slice(0,450),source:v.link}));
@@ -256,7 +266,7 @@ async function marketAgent(req, res) {
     return json(res, { ...data, analysis, report: rule, aiNarrative,
       aiStatus: !API_KEY ? 'not_configured' : input.useAI === false ? 'not_requested' : data.sampleSize === 0 ? 'insufficient_data' : aiNarrative ? 'completed' : 'unavailable',
       model: aiNarrative ? MODEL : null });
-  } catch(err) { return json(res, { code: err.code || 'AGENT_UNAVAILABLE', httpStatus: err.httpStatus || null }, 502); }
+  } catch(err) { return json(res, jobsDiagnostic(err), 502); }
 }
 /**
  * A second data route for classroom/offline contingencies. User-supplied
@@ -319,11 +329,22 @@ const server = http.createServer(async (req, res) => {
       if (!rateLimit(req, 8)) return json(res, {code:'RATE_LIMIT'},429);
       let jobsStatus = 'not_configured';
       let sampledAt = null;
+      let diagnostic = jobsDiagnostic({code:'HH_CONTACT_REQUIRED'});
       if (HH_READY) {
-        try { const probe = await fetchJobsData('Data Analyst', '160'); jobsStatus = 'connected'; sampledAt = probe.fetchedAt; }
-        catch { jobsStatus = 'unavailable'; }
+        try {
+          const probe = await fetchJobsData('Python Developer', '160', {fresh:true});
+          jobsStatus = 'connected';
+          sampledAt = probe.fetchedAt;
+          diagnostic = jobsDiagnostic({code:'HH_OK',httpStatus:200});
+        } catch (error) {
+          jobsStatus = 'unavailable';
+          diagnostic = jobsDiagnostic(error);
+        }
       }
-      return json(res, { aiStatus: API_KEY ? 'configured_unverified' : 'not_configured', aiProvider: AI_PROVIDER, jobsStatus, checkedAt: new Date().toISOString(), sampleTime: sampledAt, note: 'AI configured means a key is present, not that a paid model request succeeded.' });
+      return json(res, {
+        aiStatus:API_KEY?'configured_unverified':'not_configured', aiProvider:AI_PROVIDER,
+        jobsStatus, jobsDiagnostic:diagnostic, checkedAt:new Date().toISOString(), sampleTime:sampledAt
+      });
     }
     if (url.pathname.startsWith('/api/')) {
       // Only same-origin browser POSTs are allowed. Third-party sites cannot consume paid AI quota.

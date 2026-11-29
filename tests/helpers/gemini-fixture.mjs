@@ -9,10 +9,14 @@ export const emptyDraft = {
   education:'', skills:'', experience:'', projects:'', achievements:'', languages:''
 };
 
-export async function mockGemini(handler) {
+export async function mockGemini(handler, {headhunter} = {}) {
   const requests = [];
   const mock = createServer(async (req, res) => {
     try {
+      if (headhunter && new URL(req.url,'http://fixture').pathname === '/vacancies') {
+        await headhunter(req,res);
+        return;
+      }
       let raw = '';
       for await (const chunk of req) raw += chunk;
       const body = JSON.parse(raw);
@@ -33,7 +37,8 @@ export async function mockGemini(handler) {
       ...process.env, NODE_ENV:'test', HOST:'127.0.0.1', PORT:'0',
       AI_PROVIDER:'gemini', GEMINI_API_KEY:'synthetic-not-a-key', GEMINI_MODEL:'fixture-model',
       GEMINI_503_RETRIES:'1', AI_DAILY_CALL_LIMIT:'100', DEMO_ACCESS_CODE:demoCode,
-      OPENAI_API_KEY:'', HH_CONTACT_EMAIL:'',
+      OPENAI_API_KEY:'', HH_CONTACT_EMAIL:headhunter?'test-contact@example.edu':'', HH_TOKEN:'',
+      TEST_HH_ENDPOINT:headhunter?`http://127.0.0.1:${mock.address().port}/vacancies`:'',
       TEST_GEMINI_ENDPOINT:`http://127.0.0.1:${mock.address().port}`
     },
     stdio:['ignore','pipe','ignore']

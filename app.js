@@ -148,7 +148,6 @@ const READINESS_TEXT = {
   videoPreviewTitle:'Өз бейнеңді қарап шық', videoPreviewHelp:'MP4 немесе WebM файлын таңда. Файл осы бетте ойнатылады және серверге жіберілмейді.',
   videoPreviewChoose:'Бейне файлы', videoPreviewRemove:'Бейнені алып таста', videoPreviewError:'Бейне ашылмады. Басқа MP4 немесе WebM файлын таңда.',
   agentSampleEmpty:'Іріктемеде бос орын жоқ, сондықтан ЖИ қорытындысы жасалмады.',
-  errorHH_AUTH_REQUIRED:'HeadHunter сұрауға рұқсат бермеді. Басқа деректер жинағын жүктеп талдауға болады.',
   errorHH_RATE_LIMIT:'HeadHunter сұраулар шегіне жетті. Кейінірек қайтала немесе деректер жинағын жүкте.',
   errorHH_BAD_RESPONSE:'HeadHunter жарамды нәтиже қайтармады. Деректер жинағын жүктеп талдауға болады.'
  },
@@ -157,7 +156,6 @@ const READINESS_TEXT = {
   videoPreviewTitle:'Просмотр своего видео', videoPreviewHelp:'Выберите файл MP4 или WebM. Он воспроизводится на этой странице и не отправляется на сервер.',
   videoPreviewChoose:'Видеофайл', videoPreviewRemove:'Убрать видео', videoPreviewError:'Видео не удалось открыть. Выберите другой файл MP4 или WebM.',
   agentSampleEmpty:'В выборке нет вакансий, поэтому ИИ не сформировал вывод.',
-  errorHH_AUTH_REQUIRED:'HeadHunter ограничил доступ к запросу. Можно загрузить и проанализировать другой набор данных.',
   errorHH_RATE_LIMIT:'HeadHunter ограничил частоту запросов. Попробуйте позже или загрузите набор данных.',
   errorHH_BAD_RESPONSE:'HeadHunter вернул некорректный результат. Можно загрузить набор данных для анализа.'
  },
@@ -166,7 +164,6 @@ const READINESS_TEXT = {
   videoPreviewTitle:'Preview your video', videoPreviewHelp:'Choose an MP4 or WebM. It plays on this page and stays on your device.',
   videoPreviewChoose:'Video file', videoPreviewRemove:'Remove video', videoPreviewError:'The video could not be opened. Choose another MP4 or WebM file.',
   agentSampleEmpty:'The sample contains no vacancies, so AI analysis was skipped.',
-  errorHH_AUTH_REQUIRED:'HeadHunter denied the request. You can upload another dataset to analyze.',
   errorHH_RATE_LIMIT:'HeadHunter is rate limiting requests. Try again later or upload a dataset.',
   errorHH_BAD_RESPONSE:'HeadHunter returned an invalid result. You can upload a dataset to analyze.'
  }
@@ -197,6 +194,52 @@ const PRIVACY_TEXT = {
  }
 };
 for(const [lang, strings] of Object.entries(PRIVACY_TEXT)) Object.assign(I[lang], strings);
+
+const HH_TEXT = {
+ kk:{
+  errorHH_TOKEN_MISSING:'HeadHunter осы сұрауға OAuth токенін сұрап тұр. Әкімші Render-де HH_TOKEN мәнін баптай алады.',
+  errorHH_TOKEN_REJECTED:'HeadHunter OAuth токенін қабылдамады. Әкімші токеннің жарамдылығы мен рұқсатын тексеруі керек.',
+  errorHH_TOKEN_EXPIRED:'HeadHunter токенінің мерзімі аяқталған. Әкімші оны ресми OAuth тәртібімен жаңартуы керек.',
+  errorHH_TOKEN_REVOKED:'HeadHunter токені қайтарып алынған. Әкімші ресми тәртіппен жаңа авторизация алуы керек.',
+  errorHH_APPLICATION_NOT_FOUND:'HeadHunter қолданбаны таппады. Әкімші қолданбаның тіркелуін тексеруі керек.',
+  errorHH_TOKEN_SCOPE:'HeadHunter осы сұрау үшін пайдаланушы авторизациясын талап етеді. Қолданбаның рұқсатын нақтылау керек.',
+  errorHH_CAPTCHA_REQUIRED:'HeadHunter CAPTCHA тексерісін сұрады. Іздеуді HeadHunter сайтында қолмен орындауға немесе дереккөзі көрсетілген JSON файлын жүктеуге болады.',
+  errorHH_ACCESS_DENIED:'HeadHunter сұрауға рұқсат бермеді және себебін көрсетпеді. Әкімші сервис журналын не HeadHunter қолдау қызметін тексере алады.',
+  errorHH_BAD_USER_AGENT:'HeadHunter қолданба идентификаторын қабылдамады. Әкімші байланыс дерегі мен User-Agent баптауын тексеруі керек.',
+  errorHH_REDIRECT:'HeadHunter күтпеген қайта бағыттау қайтарды. JSON деректер жинағын жүктеп талдауға болады.',
+  hhWait:'Кемінде {seconds} секундтан кейін қайталаңыз.',
+  hhStatus:'HeadHunter HTTP статусы · {status}', hhTokenSet:'OAuth токені бапталған', hhTokenUnset:'OAuth токені бапталмаған'
+ },
+ ru:{
+  errorHH_TOKEN_MISSING:'HeadHunter запрашивает OAuth-токен. Администратор может задать HH_TOKEN в Render.',
+  errorHH_TOKEN_REJECTED:'HeadHunter отклонил OAuth-токен. Администратору следует проверить его действительность и права.',
+  errorHH_TOKEN_EXPIRED:'Срок действия токена HeadHunter истёк. Администратор должен обновить его по официальной процедуре OAuth.',
+  errorHH_TOKEN_REVOKED:'Токен HeadHunter отозван. Администратор должен пройти официальную авторизацию заново.',
+  errorHH_APPLICATION_NOT_FOUND:'HeadHunter не нашёл приложение. Администратору следует проверить его регистрацию.',
+  errorHH_TOKEN_SCOPE:'Для этого запроса HeadHunter требует авторизацию пользователя. Проверьте права приложения.',
+  errorHH_CAPTCHA_REQUIRED:'HeadHunter запросил CAPTCHA. Можно выполнить поиск вручную на сайте HeadHunter или загрузить JSON с указанным источником.',
+  errorHH_ACCESS_DENIED:'HeadHunter отклонил запрос без объяснения. Администратор может проверить журнал сервиса или обратиться в поддержку HeadHunter.',
+  errorHH_BAD_USER_AGENT:'HeadHunter отклонил идентификатор приложения. Администратору следует проверить контактные данные и User-Agent.',
+  errorHH_REDIRECT:'HeadHunter вернул неожиданное перенаправление. Можно загрузить набор данных в JSON.',
+  hhWait:'Повторите запрос не раньше чем через {seconds} сек.',
+  hhStatus:'HTTP-статус HeadHunter · {status}', hhTokenSet:'OAuth-токен настроен', hhTokenUnset:'OAuth-токен не настроен'
+ },
+ en:{
+  errorHH_TOKEN_MISSING:'HeadHunter is requesting OAuth authorization. An administrator can set HH_TOKEN in Render.',
+  errorHH_TOKEN_REJECTED:'HeadHunter rejected the OAuth token. An administrator should check its validity and permissions.',
+  errorHH_TOKEN_EXPIRED:'The HeadHunter token has expired. An administrator should refresh it using the official OAuth procedure.',
+  errorHH_TOKEN_REVOKED:'The HeadHunter token was revoked. An administrator should authorize again through the official flow.',
+  errorHH_APPLICATION_NOT_FOUND:'HeadHunter could not find the application. An administrator should check its registration.',
+  errorHH_TOKEN_SCOPE:'HeadHunter requires user authorization for this request. Check the application permissions.',
+  errorHH_CAPTCHA_REQUIRED:'HeadHunter requested a CAPTCHA. Search manually on the HeadHunter website or upload JSON with a documented source.',
+  errorHH_ACCESS_DENIED:'HeadHunter denied access without specifying the cause. An administrator can check the service log or contact HeadHunter support.',
+  errorHH_BAD_USER_AGENT:'HeadHunter rejected the application identifier. An administrator should check the contact details and User-Agent setup.',
+  errorHH_REDIRECT:'HeadHunter returned an unexpected redirect. You can upload a JSON dataset.',
+  hhWait:'Try again after at least {seconds} seconds.',
+  hhStatus:'HeadHunter HTTP status · {status}', hhTokenSet:'OAuth token configured', hhTokenUnset:'OAuth token absent'
+ }
+};
+for(const [lang, strings] of Object.entries(HH_TEXT)) Object.assign(I[lang], strings);
 
 const APP_KEY='careerbrand-v1';
 const demoWorkspace=typeof window!=='undefined' && /(?:^|[?&])demo=1(?:&|$)/.test(window.location?.search||'');
@@ -405,7 +448,11 @@ function agentReport(d){
  `<section class="card"><h2>${tr('agentRules')}</h2><div class="steps" style="margin-top:10px">${report}</div><div class="notice warning" style="margin-top:12px">${esc(r.limitation)}</div></section></div>`+
  `<div class="card" style="margin-top:15px"><h2>${tr('agentSteps')}</h2><div class="steps" style="margin-top:10px">${action}</div></div>`+aiBlock;
 }
-function marketResults(){const d=S.market;if(!d)return `${marketError?`<div class="notice warning" style="margin-top:17px">${esc(apiError(marketError))}</div>`:''}<div class="empty" style="margin-top:17px"><div class="empty-icon">▥</div><h3>${tr('jobEmpty')}</h3></div>`;const hits=(d.analysis?.matchedSkills||[]).slice(0,9),max=hits.length?hits[0].count:1;const isImported=d.sampleKind==='imported'||d.sampleKind==='synthetic';const sourceBlock=isImported?`${tr('source')}: <strong>${d.sampleKind==='synthetic'?tr('importSynthetic'):tr('importSource')}</strong> · ${tr('importAnalyzedAt')}: ${esc(new Date(d.fetchedAt).toLocaleString(S.lang==='en'?'en-GB':S.lang==='kk'?'kk-KZ':'ru-RU'))}${d.collectedAt?' · '+tr('importCollected')+': '+esc(d.collectedAt):''}<br>${tr('importSampleNote')}${d.offlineRules?' · '+tr('offlineAnalysis'):''}`:`${tr('source')}: <strong>HeadHunter (hh.kz)</strong> · <a href="${esc(d.sourceUrl||'https://hh.kz/')}" target="_blank" rel="noopener noreferrer">${tr('sourceLink')} ↗</a> · ${tr('searchDate')}: ${esc(new Date(d.fetchedAt).toLocaleString(S.lang==='en'?'en-GB':S.lang==='kk'?'kk-KZ':'ru-RU'))}<br>${tr('sampleNote')}`;return `<div class="notice ${isImported?'warning':''}" style="margin:17px 0">${sourceBlock}</div><div class="grid"><div class="card"><div class="hint">${tr('resultCount')}</div><div style="font-size:31px;font-weight:850">${typeof d.found==='number'?d.found:'—'}</div><div class="hint">${tr('sampleSize')}: ${d.sampleSize}</div></div><div class="card"><h2>${tr('skillsChart')}</h2>${hits.length?hits.map(x=>`<div class="barline"><label title="${esc(x.name)}">${esc(x.name)}</label><div class="track"><div class="fill" style="width:${Math.round(x.count/max*100)}%"></div></div><b>${x.count}</b></div>`).join(''):`<p class="subtle" style="margin-top:10px">${tr('skillNone')}</p>`}</div></div>${agentReport(d)}<div class="section-row"><h2>${tr('jobList')}</h2><span class="state">${d.sampleSize}</span></div><div class="grid">${(d.vacancies||[]).map(v=>`<div class="job"><h3>${esc(v.title)}</h3><div class="hint">${esc(v.employer||'')}</div><p>${esc(v.requirements||'').slice(0,250)}</p><div class="salary">${salary(v.salary)}</div>${v.link?`<a class="btn outline small" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer" style="margin-top:12px">${tr('openVacancy')} ↗</a>`:''}</div>`).join('')}</div>`}
+function marketResults(){
+ const warning=marketError?`<div class="notice warning" role="alert" style="margin-top:17px">${esc(marketErrorText(marketError))}</div>`:'';
+ const d=S.market;
+ if(!d)return warning||`<div class="empty" style="margin-top:17px"><div class="empty-icon">▥</div><h3>${tr('jobEmpty')}</h3></div>`;
+ const hits=(d.analysis?.matchedSkills||[]).slice(0,9),max=hits.length?hits[0].count:1;const isImported=d.sampleKind==='imported'||d.sampleKind==='synthetic';const sourceBlock=isImported?`${tr('source')}: <strong>${d.sampleKind==='synthetic'?tr('importSynthetic'):tr('importSource')}</strong>${d.sampleKind==='imported'&&d.source?' · '+esc(d.source):''} · ${tr('importAnalyzedAt')}: ${esc(new Date(d.fetchedAt).toLocaleString(S.lang==='en'?'en-GB':S.lang==='kk'?'kk-KZ':'ru-RU'))}${d.collectedAt?' · '+tr('importCollected')+': '+esc(d.collectedAt):''}<br>${tr('importSampleNote')}${d.offlineRules?' · '+tr('offlineAnalysis'):''}`:`${tr('source')}: <strong>HeadHunter (hh.kz)</strong> · <a href="${esc(d.sourceUrl||'https://hh.kz/')}" target="_blank" rel="noopener noreferrer">${tr('sourceLink')} ↗</a> · ${tr('searchDate')}: ${esc(new Date(d.fetchedAt).toLocaleString(S.lang==='en'?'en-GB':S.lang==='kk'?'kk-KZ':'ru-RU'))}<br>${tr('sampleNote')}`;return warning+`<div class="notice ${isImported?'warning':''}" style="margin:17px 0">${sourceBlock}</div><div class="grid"><div class="card"><div class="hint">${tr('resultCount')}</div><div style="font-size:31px;font-weight:850">${typeof d.found==='number'?d.found:'—'}</div><div class="hint">${tr('sampleSize')}: ${d.sampleSize}</div></div><div class="card"><h2>${tr('skillsChart')}</h2>${hits.length?hits.map(x=>`<div class="barline"><label title="${esc(x.name)}">${esc(x.name)}</label><div class="track"><div class="fill" style="width:${Math.round(x.count/max*100)}%"></div></div><b>${x.count}</b></div>`).join(''):`<p class="subtle" style="margin-top:10px">${tr('skillNone')}</p>`}</div></div>${agentReport(d)}<div class="section-row"><h2>${tr('jobList')}</h2><span class="state">${d.sampleSize}</span></div><div class="grid">${(d.vacancies||[]).map(v=>`<div class="job"><h3>${esc(v.title)}</h3><div class="hint">${esc(v.employer||'')}</div><p>${esc(v.requirements||'').slice(0,250)}</p><div class="salary">${salary(v.salary)}</div>${v.link?`<a class="btn outline small" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer" style="margin-top:12px">${tr('openVacancy')} ↗</a>`:''}</div>`).join('')}</div>`}
 function market(){return pageHeader('market')+accessPanel()+`<div class="notice" style="margin-bottom:16px">${tr('marketModesIntro')}</div><div class="card"><div class="fieldrow"><div class="field"><label for="job-query">${tr('jobQuery')}</label><input id="job-query" maxlength="75" placeholder="${tr('jobQueryPlaceholder')}" value="${esc(S.marketParams.query)}"></div><div class="field"><label for="job-city">${tr('location')}</label><select id="job-city">${cityList.map(([id,name])=>`<option value="${id}" ${id===S.marketParams.area?'selected':''}>${id==='40'?tr('cityCountry'):name}</option>`).join('')}</select></div></div><div class="btn-row"><button class="btn outline" data-action="jobs" ${marketBusy||agentBusy?'disabled':''}>${marketBusy?'<span class="spinner"></span> '+tr('loading'):tr('searchJobs')+' ↗'}</button><button class="btn" data-action="agent" ${marketBusy||agentBusy?'disabled':''}>${agentBusy?'<span class="spinner"></span> '+tr('agentBusy'):'✦ '+tr('agentButton')}</button></div><label class="agent-consent"><input type="checkbox" id="agent-share" ${S.shareAgentSkills?'checked':''}><span>${tr('agentShareSkills')}</span></label><p class="hint">${tr('agentPrivacy')}</p></div><section class="card import-dataset-card" style="margin-top:18px"><span class="state">${tr('marketDatasetMode')}</span><h2 style="margin:10px 0 7px">${tr('importTitle')}</h2><p class="subtle">${tr('importDesc')}</p><div class="btn-row" style="margin-top:15px"><button class="btn" data-action="defense-demo">✦ ${tr('demoSafe')}</button><button class="btn soft" data-action="import-dataset">⇧ ${tr('importChoose')}</button><a class="btn outline" href="/assets/example-vacancies-SYNTHETIC.json" download>${tr('importTemplate')} ↗</a><input hidden id="dataset-file" type="file" accept="application/json,.json"></div><label class="agent-consent" style="margin-top:12px"><input type="checkbox" id="dataset-ai-consent"><span>${tr('datasetAIShare')}</span></label><p class="hint" style="margin-top:13px"><strong>${tr('demoMarketTitle')}</strong> · ${tr('demoSafeNote')} ${tr('importCaution')}</p></section><div id="market-results">${marketResults()}</div>${foot()}`}
 function audit(){let v=[],p=S.profile;if(!p.name.trim())v.push('auditName');if(!p.role.trim())v.push('auditRole');if(p.summary.trim().length<80)v.push('auditSummary');if(skills().length<3)v.push('auditSkills');if(!p.education.trim())v.push('auditEdu');if(!p.experience.trim())v.push('auditExp');if(!p.achievements.trim())v.push('auditAchievements');if(!/^\S+@\S+\.\S+$/.test(p.email.trim()))v.push('auditEmail');return v.length?v:['auditGood']}
 function auditView(){return `<div class="kpi"><div class="ico">◉</div><div><strong>${completed()}%</strong><div class="hint">${tr('auditScore')}</div></div></div><div class="meter"><span style="width:${completed()}%"></span></div><p class="notice warning" style="margin:15px 0">${tr('auditNote')}</p><button class="btn soft" data-action="audit">${tr('auditButton')}</button><div id="audit-output" style="margin-top:15px"></div>`}
@@ -634,11 +681,27 @@ async function probeAI(){
  catch(e){aiProbe={error:e.message};notify(apiError(e.message));}
  finally{aiProbeBusy=false;renderPage();}
 }
+function marketErrorText(error){
+ const message=apiError(error?.code||error?.message||error);
+ return Number.isSafeInteger(error?.retryAfterSeconds)
+  ? message+' '+fmt('hhWait',{seconds:error.retryAfterSeconds}) : message;
+}
+function marketRequestError(data){
+ return Object.assign(Error(data.code||'HH_BAD_RESPONSE'),{retryAfterSeconds:data.retryAfterSeconds});
+}
 function diagnosticMarkup(){
  if(!serviceCheck)return `<p class="subtle" style="margin:12px 0">${tr('diagnosticsInitial')}</p>`;
  const ai=serviceCheck.aiStatus==='configured_unverified'?tr('diagAiSet'):tr('diagAiNo');
- const job=serviceCheck.jobsStatus==='connected'?tr('diagJobsYes'):serviceCheck.jobsStatus==='unavailable'?tr('diagJobsFail'):tr('diagJobsNo');
- return `<div class="service-status"><div>✦ ${esc(ai)} · ${esc(serviceCheck.aiProvider||'')}</div><div>▥ ${esc(job)}</div><div class="hint">${esc(serviceCheck.checkedAt||'')}</div></div>`;
+ const job=serviceCheck.jobsStatus==='connected'?tr('diagJobsYes'):tr('diagJobsNo');
+ const diagnostic=serviceCheck.jobsDiagnostic;
+ const detail=serviceCheck.jobsStatus==='unavailable'?marketErrorText(diagnostic||'HH_UNAVAILABLE'):job;
+ const status=Number.isInteger(diagnostic?.httpStatus)?fmt('hhStatus',{status:diagnostic.httpStatus}):'';
+ const credentials=typeof diagnostic?.tokenConfigured==='boolean'
+  ? tr(diagnostic.tokenConfigured?'hhTokenSet':'hhTokenUnset') : '';
+ return `<div class="service-status"><div>✦ ${esc(ai)} · ${esc(serviceCheck.aiProvider||'')}</div>
+  <div>▥ ${esc(detail)}</div>${status?`<div class="hint">${esc(status)}</div>`:''}
+  ${credentials?`<div class="hint">${esc(credentials)}</div>`:''}
+  <div class="hint">${esc(serviceCheck.checkedAt||'')}</div></div>`;
 }
 async function checkServices(){
  if(diagnosticBusy)return;
@@ -691,7 +754,7 @@ function renderPage(){const content=document.getElementById('content');if(conten
 function notify(text){let prev=document.querySelector('.toast');if(prev)prev.remove();const x=document.createElement('div');x.className='toast';x.role='status';x.textContent=text;document.body.append(x);setTimeout(()=>x.remove(),3200)}
 async function copy(text){try{await navigator.clipboard.writeText(text);notify(tr('copied'))}catch{notify(tr('error'))}}
 async function health(){try{const r=await fetch('/api/health');const d=await r.json();apiReady=Boolean(d.aiConfigured);aiProvider=d.aiProvider==='gemini'?'gemini':'openai';jobsReady=Boolean(d.jobsConfigured);demoProtected=Boolean(d.accessRequired)}catch{apiReady=false}if(['overview','assistant','market'].includes(S.page))renderPage()}
-async function getJobs(){const input=document.getElementById('job-query'),sel=document.getElementById('job-city');let q=input?.value.trim()||'';if(q.length<2){notify(tr('required'));return}S.marketParams={query:q.slice(0,75),area:sel.value};marketBusy=true;renderPage();try{const resp=await fetch(`/api/jobs?query=${encodeURIComponent(q)}&area=${encodeURIComponent(S.marketParams.area)}`,{headers:apiHeaders()});const d=await resp.json();if(!resp.ok||!Array.isArray(d.vacancies))throw Error(d.code||'no-data');S.market=d;marketError='';save()}catch(e){S.market=null;marketError=e.message;notify(apiError(e.message))}finally{marketBusy=false;renderPage()}}
+async function getJobs(){const input=document.getElementById('job-query'),sel=document.getElementById('job-city');let q=input?.value.trim()||'';if(q.length<2){notify(tr('required'));return}S.marketParams={query:q.slice(0,75),area:sel.value};marketBusy=true;renderPage();try{const resp=await fetch(`/api/jobs?query=${encodeURIComponent(q)}&area=${encodeURIComponent(S.marketParams.area)}`,{headers:apiHeaders()});const d=await resp.json();if(!resp.ok||!Array.isArray(d.vacancies))throw marketRequestError(d);S.market=d;marketError='';save()}catch(e){marketError=e;notify(marketErrorText(e))}finally{marketBusy=false;renderPage()}}
 async function importDataset(file){
  if(!file)return;
  if(file.size>30000){notify(tr('importTooLarge'));return}
@@ -720,9 +783,9 @@ async function getAgent(){
    body:JSON.stringify({lang:S.lang,query:S.marketParams.query,area:S.marketParams.area,
     profile:S.shareAgentSkills?{skills:S.profile.skills}:{},useAI:true})});
   const data=await response.json();
-  if(!response.ok||!Array.isArray(data.vacancies)||!data.analysis||!data.report)throw Error(data.code||'NO_RESULT');
+  if(!response.ok||!Array.isArray(data.vacancies)||!data.analysis||!data.report)throw marketRequestError(data);
   S.market=data;marketError='';save();
- }catch(e){S.market=null;marketError=e.message;notify(apiError(e.message))}
+ }catch(e){marketError=e;notify(marketErrorText(e))}
  finally{agentBusy=false;renderPage()}
 }
 async function sendChat(retry=false){
