@@ -1,0 +1,51 @@
+{
+  "synthetic": false,
+  "source": "Taylor.kz ашық вакансия беттері; жұмыс берушілерден жеке расталмаған қолмен жиналған іріктеме",
+  "query": "Python / Backend / AI — Алматы",
+  "collectedAt": "2026-11-29",
+  "note": "Деректер жеке жарияланған ашық беттердің қысқаша сипаттамаларынан құрастырылды. Бұл live API емес; вакансиялардың әлі ашық екені тексерілмеді. Нарықтың репрезентативті сауалнамасы емес.",
+  "vacancies": [
+    {
+      "title": "Программист-разработчик Python",
+      "employer": "FROMTECH",
+      "requirements": "Python, FastAPI немесе Django, реляциялық SQL дерекқорлары, HTTP/API интеграциялары, Git, SQLAlchemy және asyncio; чат-боттар мен дауыстық көмекшілерді әзірлеу.",
+      "link": "https://taylor.kz/jobs/programmist-razrabotcik-python-at-fromtech"
+    },
+    {
+      "title": "Backend-разработчик Python (middle)",
+      "employer": "Globerce Capital",
+      "requirements": "Python, FastAPI немесе Django/DRF, PostgreSQL, SQLAlchemy, asyncio, REST API, Docker, Git, микросервистер, unit-тесттер және кодты тексеру.",
+      "link": "https://taylor.kz/jobs/backend-razrabotcik-python-at-globerce-capital-1"
+    },
+    {
+      "title": "Backend-разработчик Python",
+      "employer": "ALT Университет имени Мухамеджана Тынышпаева",
+      "requirements": "Python, FastAPI/Django/Flask, SQL және PostgreSQL, LDAP/Active Directory, React негіздері; жұмыс тәжірибесіне жоғары талап қойылады.",
+      "link": "https://taylor.kz/jobs/backend-razrabotcik-python-at-alt-universitet-imeni-muxamedzana-tynyspaeva"
+    },
+    {
+      "title": "Senior Python Developer",
+      "employer": "metriX company",
+      "requirements": "Python, FastAPI, asyncio, Kafka, PostgreSQL, Redis, Docker, Kubernetes, REST API және микросервистік архитектура тәжірибесі.",
+      "link": "https://taylor.kz/jobs/senior-python-developer-at-metrix-company"
+    },
+    {
+      "title": "Fullstack Developer",
+      "employer": "Freedom Travel (Aviata.kz)",
+      "requirements": "Python (FastAPI/Django/Flask), Vue.js 3, туроператорлар мен төлем жүйелерінің API интеграциясы, code review және fullstack тәжірибесі.",
+      "link": "https://taylor.kz/jobs/fullstack-developer-at-freedom-travel"
+    },
+    {
+      "title": "Начинающий аналитик (AI / Data Analytics)",
+      "employer": "Alma Innovation",
+      "requirements": "Python, SQL, Excel, Google Sheets, Power BI және деректерді талдау; LLM/AI құралдары мен талдамалық есептерге қызығушылық.",
+      "link": "https://taylor.kz/jobs/nacinaiushhii-analitik-at-alma-innovation"
+    },
+    {
+      "title": "Data Scientist / AI Engineer (Специалист по внедрению ИИ)",
+      "employer": "Parametric Group",
+      "requirements": "Python, SQL, Git, Linux, LLM, RAG, ЖИ агенттері, LangChain, FastAPI, PostgreSQL, Docker және n8n арқылы автоматтандыру.",
+      "link": "https://taylor.kz/jobs/data-scientist-ai-engineer-at-parametric"
+    }
+  ]
+}
