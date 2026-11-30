@@ -325,7 +325,20 @@ function shell(){
  renderPage();
 }
 
-const foot=()=>`<footer class="footer"><strong>CareerBrand AI</strong> · Нархоз университеті · ${esc(S.meta.school||tr('authorPlaceholder'))}<br>${tr('subject')} · ${esc(S.meta.major||tr('authorPlaceholder'))} · ${esc(S.meta.name||tr('authorPlaceholder'))} · © 2026<br><span>${tr('storage')}</span></footer>`;
+const PROJECT_CREDITS = Object.freeze({
+ kk:'Мықтибек Бейбарыссұлтан — Әлеуметтану · Дүйсембек Аслан — Менеджмент',
+ ru:'Мықтибек Бейбарыссұлтан — Социология · Дүйсембек Аслан — Менеджмент',
+ en:'Мықтибек Бейбарыссұлтан — Sociology · Дүйсембек Аслан — Management'
+});
+const PROJECT_CREDIT_LABEL = Object.freeze({kk:'Жоба авторлары',ru:'Авторы проекта',en:'Project authors'});
+function foot(){
+ const customName=(S.meta.name||'').trim(), customMajor=(S.meta.major||'').trim();
+ const credits=customName&&customMajor ? `${esc(customName)} · ${esc(customMajor)}` : esc(PROJECT_CREDITS[S.lang]||PROJECT_CREDITS.kk);
+ const faculty=(S.meta.school||'').trim();
+ const facultyLabel=faculty&&faculty!=='Цифрлық технологиялар мектебі'&&faculty!=='Нархоз университеті' ? ` · ${esc(faculty)}` : '';
+ const teacher=(S.meta.supervisor||'').trim();
+ return `<footer class="footer"><strong>CareerBrand AI</strong> · Нархоз университеті${facultyLabel} · ${tr('subject')} · © 2026<br><strong>${esc(PROJECT_CREDIT_LABEL[S.lang]||PROJECT_CREDIT_LABEL.kk)}:</strong> ${credits}${teacher?`<br>${esc(tr('authorSupervisor'))}: ${esc(teacher)}`:''}<br><span>${tr('storage')}</span></footer>`;
+}
 function overview(){
  const p=S.profile;
  const skillCount=skills().length;
