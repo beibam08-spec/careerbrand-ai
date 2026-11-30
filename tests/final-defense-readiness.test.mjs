@@ -8,7 +8,7 @@ const exam = await readFile(new URL('../EXAM_CHECKLIST_KK.md', import.meta.url),
 const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
 
 test('final dashboard labels use language-selected translations and current version', () => {
-  for (const lang of ['kk','ru','en']) assert.match(src, new RegExp('\\\\b'+lang+':\\\\{toolsDataEyebrow:'));
+  for (const lang of ['kk','ru','en']) assert.ok(src.includes(lang+':{toolsDataEyebrow:'), lang);
   assert.match(src, /tr\('toolsDataEyebrow'\)/);
   assert.match(src, /tr\('careerHeroEyebrow'\)/);
   assert.match(src, /tr\('demoAccessBadge'\)/);
