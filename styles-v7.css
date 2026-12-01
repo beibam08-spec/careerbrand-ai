@@ -186,3 +186,47 @@ html[data-theme="light"] .quick-chip{color:#345fbc;background:#edf2ff;border-col
 }
 .chat-body .bubble pre { margin: 0 0 .55em; white-space: pre-wrap; overflow-wrap: anywhere }
 .chat-body .bubble a { color: inherit; text-decoration: underline }
+
+/* Keep every section discoverable on narrow screens. */
+@media screen and (max-width: 760px) {
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .nav .nav-link {
+    min-width: 0;
+    min-height: 44px;
+    padding: 7px 6px;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .nav .nav-link > span:last-of-type {
+    overflow-wrap: anywhere;
+  }
+  .nav .nav-ico {
+    flex: 0 0 16px;
+  }
+  .skip-link {
+    left: 14px;
+  }
+  .language-picker,
+  .theme-toggle {
+    min-height: 44px;
+  }
+  .theme-toggle {
+    min-width: 44px;
+  }
+}
+
+.media-figure img {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-position: center;
+}
+
+.media-audio {
+  display: block;
+  max-width: 100%;
+}
