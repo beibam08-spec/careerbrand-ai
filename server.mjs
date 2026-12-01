@@ -24,6 +24,14 @@ const VERSION = '13.0.0';
 // Optional shared passcode for a private university demonstration.
 // Not an account system; protect production API quotas from casual public use.
 const DEMO_ACCESS_CODE = process.env.DEMO_ACCESS_CODE || '';
+// Public access is only for a deliberately password-protected public deployment.
+// The administrator code remains required for diagnostics and live HeadHunter routes.
+// Set PUBLIC_GUEST_MODE=false in Render to switch anonymous AI off immediately.
+const PUBLIC_GUEST_MODE = (HOST === '0.0.0.0' || HOST === '::') &&
+  Boolean(API_KEY) && DEMO_ACCESS_CODE.length >= 16 && process.env.PUBLIC_GUEST_MODE !== 'false';
+const PUBLIC_GUEST_AI_LIMIT = Math.max(1, Math.min(50, Number.parseInt(process.env.PUBLIC_GUEST_AI_LIMIT || '15', 10) || 15));
+const PUBLIC_GUEST_ROUTES = new Set(['/api/chat','/api/cv-draft','/api/cv-review','/api/analyze-dataset']);
+let guestAiUsed = 0; // Shared per-process budget; restarts reset it. NOT a provider billing cap.
 // In-process AI safety limit for a class demo. Resets on server restart and
 // must NOT be mistaken for a hard billing cap at the provider.
 const DAILY_AI_CALL_LIMIT = Math.max(1, Math.min(1000, Number.parseInt(process.env.AI_DAILY_CALL_LIMIT || '20', 10) || 20));
@@ -42,6 +50,14 @@ async function guardedAI(args) {
 if ((HOST === '0.0.0.0' || HOST === '::') && (API_KEY || HH_READY) && DEMO_ACCESS_CODE.length < 16) {
   console.error('Refusing public AI server: set a DEMO_ACCESS_CODE of at least 16 characters.');
   process.exit(1);
+}
+function consumeGuestAi(req) {
+  // We deliberately limit the entire service, not just an easily resettable browser cookie.
+  // Remote address can be Render's ingress proxy, so this is best-effort protection.
+  if (!rateLimit(req, 4, 'guest-ai')) return 'GUEST_RATE_LIMIT';
+  if (guestAiUsed >= PUBLIC_GUEST_AI_LIMIT) return 'GUEST_LIMIT';
+  guestAiUsed++;
+  return null;
 }
 function hasDemoAccess(req) {
   if (!DEMO_ACCESS_CODE) return true;
@@ -273,7 +289,7 @@ async function marketAgent(req, res) {
  * files are never represented as real-time HeadHunter search results.
  * The source is unverified; no raw files or profiles are persisted.
  */
-async function analyzeDataset(req,res) {
+async function analyzeDataset(req,res,{guest=false}={}) {
   const input=await bodyJson(req);
   const lang=langs.has(input.lang)?input.lang:'kk';
   if(input.useAI===true && input.aiConsent!==true)return json(res,{code:'AI_CONSENT_REQUIRED'},400);
@@ -298,6 +314,10 @@ async function analyzeDataset(req,res) {
   const analysis=analyzeVacancies(vacancies,profile);
   const report=ruleReport(analysis,lang);
   let aiNarrative=null;
+  if (API_KEY && input.useAI===true && guest) {
+    const denied = consumeGuestAi(req);
+    if (denied) return json(res,{code:denied},429);
+  }
   if(API_KEY && input.useAI===true) aiNarrative=await getAiMarketReport(lang,data.query,data,analysis,profile);
   return json(res,{...data,analysis,report,aiNarrative,
     aiStatus:!API_KEY?'not_configured':input.useAI!==true?'not_requested':aiNarrative?'completed':'unavailable',
@@ -324,7 +344,7 @@ files.set('/assets/vacancies-almaty-python-2026-11-29.json',['assets/vacancies-a
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-    if (url.pathname === '/api/health' && req.method === 'GET') return json(res, { ok: true, aiConfigured: Boolean(API_KEY), aiProvider: AI_PROVIDER, aiModel: API_KEY ? MODEL : null, jobsConfigured: HH_READY, jobsSource: 'HeadHunter API', agentMode: API_KEY ? 'AI-assisted' : 'rules-only', aiQuotaRemaining: Math.max(0, DAILY_AI_CALL_LIMIT - aiQuota.used), aiQuotaDisclaimer: 'Resets on restart; not a billing cap', accessRequired: Boolean(DEMO_ACCESS_CODE), version: VERSION });
+    if (url.pathname === '/api/health' && req.method === 'GET') return json(res, { ok: true, aiConfigured: Boolean(API_KEY), aiProvider: AI_PROVIDER, aiModel: API_KEY ? MODEL : null, jobsConfigured: HH_READY, jobsSource: 'HeadHunter API', agentMode: API_KEY ? 'AI-assisted' : 'rules-only', aiQuotaRemaining: Math.max(0, DAILY_AI_CALL_LIMIT - aiQuota.used), aiQuotaDisclaimer: 'Resets on restart; not a billing cap', accessRequired: Boolean(DEMO_ACCESS_CODE), guestMode: Boolean(PUBLIC_GUEST_MODE), guestRemaining: PUBLIC_GUEST_MODE ? Math.max(0, PUBLIC_GUEST_AI_LIMIT - guestAiUsed) : null, guestQuotaDisclaimer: 'Shared per-process demonstration limit, not a provider billing cap', version: VERSION });
     if (url.pathname === '/api/check-services' && req.method === 'GET') {
       if (!hasDemoAccess(req)) return json(res,{code:'ACCESS_DENIED'},401);
       if (!rateLimit(req, 8)) return json(res, {code:'RATE_LIMIT'},429);
@@ -354,14 +374,20 @@ const server = http.createServer(async (req, res) => {
         if (originHost !== req.headers.host) return json(res,{code:'BAD_ORIGIN'},403);
       }
       if (!rateLimit(req)) return json(res, { code: 'RATE_LIMIT' }, 429);
-      if (!hasDemoAccess(req)) return json(res,{code:'ACCESS_DENIED'},401);
+      const isAdmin = hasDemoAccess(req);
+      const isGuest = !isAdmin && PUBLIC_GUEST_MODE && req.method === 'POST' && PUBLIC_GUEST_ROUTES.has(url.pathname);
+      if (!isAdmin && !isGuest) return json(res,{code:'ACCESS_DENIED'},401);
+      if (isGuest && url.pathname !== '/api/analyze-dataset') {
+        const denied = consumeGuestAi(req);
+        if (denied) return json(res,{code:denied},429);
+      }
       if (url.pathname === '/api/probe-ai' && req.method === 'POST') return await probeAI(req,res);
       if (url.pathname === '/api/chat' && req.method === 'POST') return await chat(req, res);
       if (url.pathname === '/api/cv-draft' && req.method === 'POST') return await draftCV(req, res);
       if (url.pathname === '/api/cv-review' && req.method === 'POST') return await reviewCV(req, res);
       if (url.pathname === '/api/jobs' && req.method === 'GET') return await jobs(req, res, url);
       if (url.pathname === '/api/agent' && req.method === 'POST') return await marketAgent(req, res);
-      if (url.pathname === '/api/analyze-dataset' && req.method === 'POST') return await analyzeDataset(req, res);
+      if (url.pathname === '/api/analyze-dataset' && req.method === 'POST') return await analyzeDataset(req, res,{guest:isGuest});
       return json(res, { code: 'NOT_FOUND' }, 404);
     }
     const entry = req.method === 'GET' ? (pages.has(url.pathname) ? ['index.html','text/html; charset=utf-8'] : files.get(url.pathname)) : null;
