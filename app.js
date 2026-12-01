@@ -468,9 +468,25 @@ function showVideoPreview(file){
 }
 const cityList=[['160','Алматы'],['159','Астана'],['205','Шымкент'],['177','Қарағанды'],['40','Қазақстан']];
 function media(){
- const labels=[1,2,3,4].map(n=>`<figure class="media-figure"><img src="/assets/concept-${n}.webp" alt="${esc(tr('gallery'))} ${n}" loading="lazy"></figure>`).join('');
- const af=(key,label)=>(`<div class="field"><label for="meta-${key}">${tr(label)}</label><input id="meta-${key}" data-meta="${key}" value="${esc(S.meta[key]||'')}" placeholder="${esc(tr('authorPlaceholder'))}"></div>`);
- return pageHeader('media')+`<div class="notice" style="margin-bottom:17px">✦ ${tr('aiArtNote')}</div><div class="section-row"><h2>${tr('gallery')}</h2></div><div class="media-gallery">${labels}</div><div class="grid" style="align-items:start;margin-top:18px"><section class="card"><h2>${tr('promoVideo')}</h2><p class="subtle" style="margin:9px 0 14px">${tr('promoVideoNote')}</p><video class="promo-video" controls playsinline preload="metadata" poster="/assets/frame-01.jpg"><source src="/assets/careerbrand-intro.mp4" type="video/mp4"></video></section><section class="card"><h2>${tr('ambientTitle')}</h2><p class="subtle" style="margin:9px 0 18px">${tr('ambientNote')}</p><audio class="media-audio" controls preload="none"><source src="/assets/career-ambient.mp3" type="audio/mpeg"></audio></section></div><section class="card" style="margin-top:20px"><h2>${tr('authorTitle')}</h2><p class="subtle" style="margin-bottom:16px">${tr('authorIntro')}</p><div class="fieldrow">${af('name','authorName')}${af('major','authorMajor')}${af('school','authorSchool')}${af('supervisor','authorSupervisor')}</div><p class="hint">${tr('metaSaved')}: ${esc(S.meta.name||tr('authorPlaceholder'))}</p></section>${foot()}`;
+ const words={
+  kk:{intro:'Түйіндеме, портфолио және ЖИ агентінің жұмысы 18 секундта.',gallery:'Жұмыс үстелінен үш көрініс',photos:['Түйіндеме парағы','Портфолио парағы','Алматы картасы']},
+  ru:{intro:'Резюме, портфолио и анализ вакансий за 18 секунд.',gallery:'Три детали рабочего стола',photos:['Лист резюме','Лист портфолио','Карта Алматы']},
+  en:{intro:'See the resume builder, portfolio and job analysis in 18 seconds.',gallery:'Three details from the desk',photos:['Resume sheet','Portfolio sheet','Map of Almaty']}
+ }[S.lang];
+ const gallery=words.photos.map((label,i)=>`<figure class="media-figure"><img src="/assets/desk-${i+1}.jpg" alt="" loading="lazy" width="360" height="260"><figcaption>${esc(label)}</figcaption></figure>`).join('');
+ const af=(key,label)=>`<div class="field"><label for="meta-${key}">${tr(label)}</label><input id="meta-${key}" data-meta="${key}" value="${esc(S.meta[key]||'')}" placeholder="${esc(tr('authorPlaceholder'))}"></div>`;
+ return pageHeader('media')+`
+ <section class="card">
+  <h2>${tr('promoVideo')}</h2>
+  <p class="subtle" style="margin:9px 0 14px">${esc(words.intro)}</p>
+  <video class="promo-video" controls playsinline preload="metadata" poster="/assets/tour-poster.jpg" aria-label="${esc(words.intro)}"><source src="/assets/careerbrand-tour.mp4" type="video/mp4"></video>
+ </section>
+ <div class="section-row"><h2>${esc(words.gallery)}</h2></div>
+ <div class="media-gallery" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">${gallery}</div>
+ <div class="grid" style="align-items:start;margin-top:18px">
+  <section class="card"><h2>${tr('ambientTitle')}</h2><p class="subtle" style="margin:9px 0 18px">${tr('ambientNote')}</p><audio class="media-audio" controls preload="none"><source src="/assets/career-ambient.mp3" type="audio/mpeg"></audio></section>
+  <section class="card"><h2>${tr('authorTitle')}</h2><p class="subtle" style="margin-bottom:16px">${tr('authorIntro')}</p><div class="fieldrow">${af('name','authorName')}${af('major','authorMajor')}${af('school','authorSchool')}${af('supervisor','authorSupervisor')}</div><p class="hint">${tr('metaSaved')}: ${esc(S.meta.name||tr('authorPlaceholder'))}</p></section>
+ </div>${foot()}`;
 }
 function research(){
  const topics=[['researchTheory','researchTheoryText'],['researchTool','researchToolText'],['researchEthics','researchEthicsText']];
