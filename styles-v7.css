@@ -410,3 +410,15 @@ html[data-theme] .editorial-shell .cv-paper .pill { color: #5f601e; background: 
   .editorial-shell .cv-paper p { color: #66534f!important; }
   .editorial-shell .cv-paper .pill { color: #5f601e!important; background: #f0ecda!important; }
 }
+
+html[data-theme] .editorial-shell :is(.notice:not(.warning):not(.danger),.step-num,.resource-links a,.btn.white) {
+  background: var(--hover);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme] .editorial-shell .brand-quote { border-inline-start-color: var(--accent); }
+html[data-theme] .editorial-shell input[type="checkbox"] { accent-color: var(--accent); }
+html[data-theme="dark"] .editorial-shell .btn:not(.outline):not(.soft):not(.warn) {
+  background: #d1d291; color: #26250d; border-color: #d1d291; box-shadow: none;
+}
+html[data-theme="dark"] .editorial-shell .btn:not(.outline):not(.soft):not(.warn):hover { background: #e1e2ac; }
