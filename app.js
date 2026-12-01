@@ -308,7 +308,7 @@ function updateChatDraft(value){
   else sessionStorage.removeItem(chatDraftKey);
  }catch{}
 }
-let S=load(),chatDraft=readChatDraft(),aiProvider='openai',apiReady=false,jobsReady=false,demoProtected=false,publicGuestMode=false,guestRemaining=null,accessCode=readDemoCode(),aiProbe=null,aiProbeBusy=false,chatBusy=false,marketBusy=false,agentBusy=false,cvReviewBusy=false,cvReview=null,cvReviewConsent=false,marketError='',editingProjectId=-1,diagnosticBusy=false,serviceCheck=null;
+let S=load(),chatDraft=readChatDraft(),aiProvider='openai',apiReady=false,jobsReady=false,demoProtected=false,publicGuestMode=false,guestRemaining=null,accessCode=readDemoCode(),chatBusy=false,marketBusy=false,agentBusy=false,cvReviewBusy=false,cvReview=null,cvReviewConsent=false,marketError='',editingProjectId=-1;
 let cvDraft=null,draftConsent=false,draftReview=false,draftBusy=false,draftError='',draftRequest=null,draftLang=null;
 let chatRequest=null,pendingChat=null,failedChat=null;
 let chatMarketConsent=null;
@@ -385,41 +385,18 @@ const PROJECT_CREDITS = Object.freeze({
 });
 const PROJECT_CREDIT_LABEL = Object.freeze({kk:'Жоба авторлары',ru:'Авторы проекта',en:'Project authors'});
 function foot(){
- const customName=(S.meta.name||'').trim(), customMajor=(S.meta.major||'').trim();
- const credits=customName&&customMajor ? `${esc(customName)} · ${esc(customMajor)}` : esc(PROJECT_CREDITS[S.lang]||PROJECT_CREDITS.kk);
- const faculty=(S.meta.school||'').trim();
- const facultyNames={kk:'Цифрлық технологиялар мектебі',ru:'Школа цифровых технологий',en:'School of Digital Technologies'};
- const facultyLabel=faculty&&faculty!=='Цифрлық технологиялар мектебі'&&faculty!=='Нархоз университеті' ? faculty : facultyNames[S.lang];
- const teacher=(S.meta.supervisor||'').trim();
- return `<footer class="footer"><strong>CareerBrand AI</strong> · Нархоз университеті · ${esc(facultyLabel)} · ${tr('subject')} · © 2026<br><strong>${esc(PROJECT_CREDIT_LABEL[S.lang]||PROJECT_CREDIT_LABEL.kk)}:</strong> ${credits}${teacher?`<br>${esc(tr('authorSupervisor'))}: ${esc(teacher)}`:''}<br><span>${tr('storage')}</span></footer>`;
+ const faculty={kk:'Цифрлық технологиялар мектебі',ru:'Школа цифровых технологий',en:'School of Digital Technologies'}[S.lang];
+ return `<footer class="footer"><strong>CareerBrand AI</strong> · Нархоз университеті · ${esc(faculty)} · ${tr('subject')} · © 2026<br><strong>${esc(PROJECT_CREDIT_LABEL[S.lang])}:</strong> ${esc(PROJECT_CREDITS[S.lang])}</footer>`;
 }
 function overview(){
- const skillCount=skills().length;
- const profileReady=completed()>=67;
- const projectsReady=S.projects.length>0;
- const marketReady=Boolean(S.market?.vacancies?.length);
- const navs=[['brand','dashFeatureBrand'],['resume','dashFeatureResume'],['portfolio','dashFeaturePortfolio'],['market','dashFeatureMarket'],['assistant','dashAssistantCard'],['video','featureVideo']];
- const milestones=[
- {title:tr('dashProfile'),done:profileReady,note:tr('dashProgress')+' · '+completed()+'%'},
- {title:tr('dashEvidence'),done:projectsReady,note:tr('dashProjects')+' · '+S.projects.length},
- {title:tr('dashMarket'),done:marketReady,note:marketReady?tr('dashSet'):tr('dashNotConnected')}
- ];
  const copy=editorialCopy[S.lang];
  return `<div class="dashboard editorial-home">
- ${accessPanel()}
  <section class="editorial-hero">
   <div class="editorial-hero-copy"><h1>${copy.title}</h1><span class="editorial-rule" aria-hidden="true"></span><button type="button" class="btn editorial-cta" data-page="resume">${copy.cta}</button></div>
   <div class="editorial-desk" role="img" aria-label="${copy.photo}"></div>
  </section>
  <div class="editorial-shortcuts">${primaryPages.map(page=>`<button type="button" data-page="${page}">${pageLabel(page)}</button>`).join('')}</div>
- <div class="editorial-tools">
- <div class="metric-grid"><div class="metric-card"><div class="metric-head"><span>${tr('dashProgress')}</span>${navIcon('resume')}</div><div class="metric-value">${completed()}<small>%</small></div><div class="meter metric-track"><span style="width:${completed()}%"></span></div><div class="metric-note">${tr('dashFilling')}</div></div><div class="metric-card"><div class="metric-head"><span>${tr('dashProjects')}</span>${navIcon('portfolio')}</div><div class="metric-value">${String(S.projects.length).padStart(2,'0')}</div><div class="metric-note">${projectsReady?tr('dashSet'):tr('dashEmpty')}</div></div><div class="metric-card"><div class="metric-head"><span>${tr('dashSkills')}</span>${navIcon('brand')}</div><div class="metric-value">${String(skillCount).padStart(2,'0')}</div><div class="metric-note">${tr('dashStatusNote')}</div></div></div>
- <div class="section-row section-row-lg"><div><h2>${tr('dashModuleTitle')}</h2><p class="subtle">${tr('dashModuleDesc')}</p></div><button class="link-action" data-page="brand">${tr('dashExplore')} <span>↗</span></button></div>
- <div class="module-grid">${navs.map(([k,d])=>`<button type="button" class="module-card module-${k}" data-page="${k}"><div class="module-top"><span class="module-icon">${navIcon(k)}</span></div><div class="module-bottom"><h3>${tr(k)}</h3><p>${tr(d)}</p><span class="module-arrow">↗</span></div></button>`).join('')}</div>
- <div class="insight-grid"><section class="insight-card"><div class="insight-heading"><div><h2>${tr('dashRoadmap')}</h2><p class="subtle">${tr('dashRoadmapSub')}</p></div><span class="insight-deco">◉</span></div><div class="timeline">${[1,2,3].map((n,i)=>`<div class="timeline-row"><div class="timeline-step ${milestones[i].done?'done':''}">${milestones[i].done?'✓':String(n).padStart(2,'0')}</div><div class="timeline-copy"><h3>${tr('step'+n)}</h3><p>${tr('step'+n+'sub')}</p></div><span class="timeline-arrow" aria-hidden="true">→</span></div>`).join('')}</div></section><section class="insight-card current-state"><h2>${tr('dashYourStatus')}</h2><p class="subtle">${tr('dashStatusNote')}</p><div class="status-list">${milestones.map((m,i)=>`<div class="status-item"><span class="status-circle ${m.done?'good':''}">${m.done?'✓':'·'}</span><div><strong>${m.title}</strong><small>${m.note}</small></div><span class="status-chevron">↗</span></div>`).join('')}</div><div class="system-note"><span class="system-spark">✧</span><div><b>${tr('dashAIState')}</b><p>${apiReady?tr('dashAIConfigured'):tr('dashAINotConfigured')}</p></div></div></section></div>
- <div class="section-row section-row-lg settings-heading"><div><div class="eyebrow">${tr('toolsDataEyebrow')}</div><h2>${tr('dashSetup')}</h2></div></div>
- <div class="grid" style="align-items:start"><section class="card"><h2>${tr('diagnosticsTitle')}</h2><p class="subtle" style="margin:9px 0 15px">${tr('diagnosticsDesc')}</p><div id="diagnostic-output">${diagnosticMarkup()}</div><button class="btn soft" data-action="check-services" ${diagnosticBusy?'disabled':''}>${diagnosticBusy?tr('diagLoading'):tr('diagnosticsRun')}</button><p class="hint" style="margin-top:10px">${tr('diagNote')}</p>${adminControlsPanel()}</section><section class="card"><h2>${tr('backupTitle')}</h2><p class="subtle" style="margin:9px 0 15px">${tr('backupDesc')}</p><div class="btn-row"><button class="btn soft" data-action="export-backup">↓ ${tr('backupExport')}</button><button class="btn outline" data-action="import-backup">↑ ${tr('backupImport')}</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p class="hint" style="margin-top:12px">${tr('backupPrivate')}</p></section></div>
- <div class="demo-tools"><div class="btn-row">${demoWorkspace?'':`<a class="btn outline small" href="/cv?demo=1&amp;lang=${S.lang}" data-action="demo">${tr('demoWorkspaceOpen')}</a>`}<button class="btn warn small" data-action="reset">${tr('reset')}</button></div></div>${S.demoActive?`<div class="notice warning">${tr('demoWarning')}</div>`:''}<section class="card defense-ready" style="margin-top:18px"><div class="section-row"><h2>${tr('defenseTitle')}</h2><span class="state">MVP v13</span></div><div class="readiness-grid"><div><b>${tr('defenseAiConfigured')}</b><span>${apiReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseJobsConfigured')}</b><span>${jobsReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseProfile')}</b><span>${completed()}%</span></div><div><b>${tr('defenseMultimedia')}</b><span>${tr('defenseReady')}</span></div></div><p class="hint" style="margin-top:13px">${tr('defenseFlow')}</p><p class="hint" style="margin-top:8px">${tr('defenseNoFake')}</p></section></div>${foot()}</div>`;
+ ${foot()}</div>`;
 }
 
 function brandStatement(){const p=S.profile;if(!p.role&&!p.goal&&!p.value)return tr('emptyProfile');return fmt('brandDefault',{role:p.role||'…',strengths:p.strengths||'…',audience:p.audience||'…',value:p.value||'…',goal:p.goal||'…'})}
@@ -440,7 +417,7 @@ function cvPaper(){
 function resume(){return pageHeader('cv')+`${S.demoActive?`<div class="notice warning" style="margin-bottom:16px">${tr('demoWarning')}</div>`:''}<div class="grid" style="align-items:start"><section class="card"><h2 style="margin-bottom:18px">${tr('personal')}</h2><div class="fieldrow">${field('name','name')}${field('role','role','exampleRole')}${field('city','city','exampleCity')}${field('email','email')}${field('phone','cvPhone')}</div>${field('summary','summary','exampleAbout',true)}${field('skills','skills','exampleSkills')}${field('education','education','exampleEdu',true)}${field('experience','experience','exampleExp',true)}${field('cvProjects','cvProjects','',true)}${field('languages','cvLanguages','',true)}${field('achievements','achievements','exampleResult',true)}<div class="meter"><span class="completion-bar" style="width:${completed()}%"></span></div><p class="hint" id="cv-completion">${tr('completion')}: ${completed()}%</p></section><section class="card"><div class="cv-preview-title"><h2>${tr('preview')}</h2><button class="btn soft small" data-action="print">↗ ${tr('pdf')}</button></div><div class="field" style="margin:12px 0"><label for="cv-lang">${tr('cvDocumentLang')}</label><select id="cv-lang">${[['kk','🇰🇿 Қазақша'],['ru','🇷🇺 Русский'],['en','🇬🇧 English']].map(([l,label])=>`<option value="${l}" ${S.cvLang===l||(!S.cvLang&&S.lang===l)?'selected':''}>${label}</option>`).join('')}</select></div><div class="cv-paper" id="cv-paper">${cvPaper()}</div><p class="hint" style="margin-top:11px">${tr('printNote')}</p></section></div><div class="notice" style="margin-top:16px">${tr('privacy')}</div>${foot()}`}
 function portfolio(){const p=S.profile;const projects=S.projects.map((x,i)=>`<div class="project"><div class="ico">▦</div><h3>${esc(x.name)}</h3><p class="subtle">${nl(x.desc)}</p>${x.link&&/^https?:\/\//i.test(x.link)?`<a href="${esc(x.link)}" rel="noopener noreferrer" target="_blank">${esc(x.link)}</a>`:''}<div><button class="btn soft small" data-action="edit-project" data-id="${i}">${tr('projectEdit')}</button> <button class="btn warn small" data-action="remove-project" data-id="${i}">${tr('delete')}</button></div></div>`).join('');return pageHeader('portfolio')+`<div class="card"><div class="profile-cover"><div class="profile-avatar">${esc((p.name[0]||'A').toUpperCase())}</div><div><h2>${esc(p.name||tr('name'))}</h2><p class="subtle">${esc([p.role,p.city].filter(Boolean).join(' · '))}</p></div></div><p class="subtle" style="margin-top:17px">${esc(p.summary||tr('missing'))}</p><div style="margin-top:11px">${skills().map(pitem).join('')}</div></div><div class="section-row"><h2>${tr('myProjects')}</h2><span class="state">${S.projects.length}</span></div>${S.projects.length?`<div class="grid">${projects}</div>`:`<div class="empty"><div class="empty-icon">▦</div><h3>${tr('projectEmpty')}</h3></div>`}<section class="card" style="margin-top:17px"><h2 style="margin-bottom:16px">${tr('addProject')}</h2><div class="fieldrow"><div class="field"><label for="project-name">${tr('projectName')}</label><input id="project-name" placeholder="${tr('projectNameExample')}"></div><div class="field"><label for="project-link">${tr('projectLink')}</label><input id="project-link" type="url" placeholder="https://..."></div></div><div class="field"><label for="project-desc">${tr('projectDesc')}</label><textarea id="project-desc" placeholder="${tr('projectDescExample')}"></textarea></div><button class="btn" data-action="add-project">${editingProjectId>=0?tr('projectSave'):'+'+tr('addProject')}</button>${editingProjectId>=0?`<p class="hint" style="margin-top:8px">${tr('projectEditHint')}</p>`:''}</section>${foot()}`}
 function videoScript(){const p=S.profile;const lines=[fmt('scriptHello',{name:p.name||'…'})];if(p.role)lines.push(fmt('scriptJob',{role:p.role}));if(p.summary)lines.push(fmt('scriptAbout',{summary:p.summary}));if(skills().length)lines.push(fmt('scriptSkills',{skills:skills().join(', ')}));if(p.experience)lines.push(fmt('scriptProject',{experience:p.experience}));if(p.achievements)lines.push(fmt('scriptAch',{achievements:p.achievements}));lines.push(fmt('scriptEnd',{goal:p.goal||'…'}));return lines.join('\n\n')}
-function video(){return pageHeader('video')+`<div class="grid" style="align-items:start"><div class="card"><h2>${tr('script')}</h2><p class="subtle" style="margin:8px 0 15px">${tr('template')}</p><div class="script" id="video-script">${esc(videoScript())}</div><div class="btn-row" style="margin-top:16px"><button class="btn" data-action="copy-script">${tr('copy')}</button><button class="btn outline" data-page="resume">${tr('edit')} ↗</button></div></div><div class="card"><h2>${tr('videoStructure')}</h2><div class="steps" style="margin-top:15px">${[1,2,3,4].map(n=>`<div class="step"><span class="step-num">${n}</span><div><h3>${tr('v'+n)}</h3><p>${tr('v'+n+'s')}</p></div></div>`).join('')}</div><div class="notice warning" style="margin-top:20px">${tr('videoTip')}</div></div></div>${videoPreviewPanel()}<div class="btn-row" style="margin-top:16px"><button type="button" class="btn outline" data-page="media">${tr('promoVideo')} ↗</button></div>${foot()}`}
+function video(){return pageHeader('video')+`<div class="grid" style="align-items:start"><div class="card"><h2>${tr('script')}</h2><div class="script" id="video-script">${esc(videoScript())}</div><div class="btn-row" style="margin-top:16px"><button class="btn" data-action="copy-script">${tr('copy')}</button><button class="btn outline" data-page="resume">${tr('edit')} ↗</button></div></div><div class="card"><h2>${tr('videoStructure')}</h2><div class="steps" style="margin-top:15px">${[1,2,3,4].map(n=>`<div class="step"><span class="step-num">${n}</span><div><h3>${tr('v'+n)}</h3><p>${tr('v'+n+'s')}</p></div></div>`).join('')}</div><div class="notice warning" style="margin-top:20px">${tr('videoTip')}</div></div></div>${videoPreviewPanel()}<div class="btn-row" style="margin-top:16px"><button type="button" class="btn outline" data-page="media">${tr('promoVideo')} ↗</button></div>${foot()}`}
 function videoPreviewPanel(){
  return `<section class="card" style="margin-top:18px">
   <h2>${tr('videoPreviewTitle')}</h2>
@@ -473,8 +450,7 @@ function media(){
   ru:{story:'Первый карьерный шаг',storyText:'12-секундная анимация о начале карьеры студента. Иллюстрация создана с помощью ИИ.',tour:'Как работают инструменты',intro:'Резюме, портфолио и анализ вакансий за 18 секунд.'},
   en:{story:'The first career step',storyText:'A 12-second animation about starting a student career, with an AI-generated illustration.',tour:'How the tools work',intro:'The resume builder, portfolio and job analysis in 18 seconds.'}
  }[S.lang];
- const af=(key,label)=>`<div class="field"><label for="meta-${key}">${tr(label)}</label><input id="meta-${key}" data-meta="${key}" value="${esc(S.meta[key]||'')}" placeholder="${esc(tr('authorPlaceholder'))}"></div>`;
- return pageHeader('media')+`
+ return `<div class="section-header"><h1>${tr('mediaTitle')}</h1></div>
  <section class="card">
   <h2>${esc(words.story)}</h2>
   <p class="subtle" style="margin:9px 0 14px">${esc(words.storyText)}</p>
@@ -485,10 +461,8 @@ function media(){
   <p class="subtle" style="margin:9px 0 14px">${esc(words.intro)}</p>
   <video class="promo-video" controls playsinline preload="none" poster="/assets/tour-poster.jpg" aria-label="${esc(words.intro)}"><source src="/assets/careerbrand-tour.mp4" type="video/mp4"></video>
  </section>
- <div class="grid" style="align-items:start;margin-top:18px">
-  <section class="card"><h2>${tr('ambientTitle')}</h2><p class="subtle" style="margin:9px 0 18px">${tr('ambientNote')}</p><audio class="media-audio" controls preload="none"><source src="/assets/career-ambient.mp3" type="audio/mpeg"></audio></section>
-  <section class="card"><h2>${tr('authorTitle')}</h2><p class="subtle" style="margin-bottom:16px">${tr('authorIntro')}</p><div class="fieldrow">${af('name','authorName')}${af('major','authorMajor')}${af('school','authorSchool')}${af('supervisor','authorSupervisor')}</div><p class="hint">${tr('metaSaved')}: ${esc(S.meta.name||tr('authorPlaceholder'))}</p></section>
- </div>${foot()}`;
+ <section class="card" style="margin-top:18px"><h2>${tr('ambientTitle')}</h2><audio class="media-audio" controls preload="none" style="margin-top:12px" aria-label="${tr('ambientTitle')}"><source src="/assets/career-ambient.mp3" type="audio/mpeg"></audio></section>
+ ${foot()}`;
 }
 function research(){
  const topics=[['researchTheory','researchTheoryText'],['researchTool','researchToolText'],['researchEthics','researchEthicsText']];
@@ -537,12 +511,6 @@ function localDatasetAnalysis(sourceData, opts={}){
    aiNarrative:null,aiStatus:'not_requested',model:null,fetchedAt:new Date().toISOString(),collectedAt:null,offlineRules:true,
    note:'Offline classroom analysis only; data unverified and not a sample of the real labor market.'};
 }
-function loadDefenseDemo(){
- S.market=localDatasetAnalysis(DEFENSE_SAMPLE,{shareSkills:S.shareAgentSkills});
- marketError='';
- navigate('market');
- notify(tr('demoShown'));
-}
 function agentReport(d){
  if(!d.analysis||!d.report)return '';
  const a=d.analysis,r=d.report;
@@ -561,7 +529,7 @@ function marketResults(){
  const d=S.market;
  if(!d)return warning||`<div class="empty" style="margin-top:17px"><div class="empty-icon">▥</div><h3>${tr('jobEmpty')}</h3></div>`;
  const hits=(d.analysis?.matchedSkills||[]).slice(0,9),max=hits.length?hits[0].count:1;const isImported=d.sampleKind==='imported'||d.sampleKind==='synthetic';const sourceBlock=isImported?`${tr('source')}: <strong>${d.sampleKind==='synthetic'?tr('importSynthetic'):tr('importSource')}</strong>${d.sampleKind==='imported'&&d.source?' · '+esc(d.source):''} · ${tr('importAnalyzedAt')}: ${esc(new Date(d.fetchedAt).toLocaleString(S.lang==='en'?'en-GB':S.lang==='kk'?'kk-KZ':'ru-RU'))}${d.collectedAt?' · '+tr('importCollected')+': '+esc(d.collectedAt):''}<br>${tr('importSampleNote')}${d.offlineRules?' · '+tr('offlineAnalysis'):''}`:`${tr('source')}: <strong>HeadHunter (hh.kz)</strong> · <a href="${esc(d.sourceUrl||'https://hh.kz/')}" target="_blank" rel="noopener noreferrer">${tr('sourceLink')} ↗</a> · ${tr('searchDate')}: ${esc(new Date(d.fetchedAt).toLocaleString(S.lang==='en'?'en-GB':S.lang==='kk'?'kk-KZ':'ru-RU'))}<br>${tr('sampleNote')}`;return warning+`<div class="notice ${isImported?'warning':''}" style="margin:17px 0">${sourceBlock}</div><div class="grid"><div class="card"><div class="hint">${tr('resultCount')}</div><div style="font-size:31px;font-weight:850">${typeof d.found==='number'?d.found:'—'}</div><div class="hint">${tr('sampleSize')}: ${d.sampleSize}</div></div><div class="card"><h2>${tr('skillsChart')}</h2>${hits.length?hits.map(x=>`<div class="barline"><label title="${esc(x.name)}">${esc(x.name)}</label><div class="track"><div class="fill" style="width:${Math.round(x.count/max*100)}%"></div></div><b>${x.count}</b></div>`).join(''):`<p class="subtle" style="margin-top:10px">${tr('skillNone')}</p>`}</div></div>${agentReport(d)}<div class="section-row"><h2>${tr('jobList')}</h2><span class="state">${d.sampleSize}</span></div><div class="grid">${(d.vacancies||[]).map(v=>`<div class="job"><h3>${esc(v.title)}</h3><div class="hint">${esc(v.employer||'')}</div><p>${esc(v.requirements||'').slice(0,250)}</p><div class="salary">${salary(v.salary)}</div>${v.link?`<a class="btn outline small" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer" style="margin-top:12px">${tr('openVacancy')} ↗</a>`:''}</div>`).join('')}</div>`}
-function market(){return pageHeader('market')+accessPanel()+`<div class="card">${(!publicGuestMode||accessCode)?`<div class="fieldrow"><div class="field"><label for="job-query">${tr('jobQuery')}</label><input id="job-query" maxlength="75" placeholder="${tr('jobQueryPlaceholder')}" value="${esc(S.marketParams.query)}"></div><div class="field"><label for="job-city">${tr('location')}</label><select id="job-city">${cityList.map(([id,name])=>`<option value="${id}" ${id===S.marketParams.area?'selected':''}>${id==='40'?tr('cityCountry'):name}</option>`).join('')}</select></div></div><div class="btn-row"><button class="btn outline" data-action="jobs" ${marketBusy||agentBusy||(publicGuestMode&&!accessCode)?'disabled':''}>${marketBusy?'<span class="spinner"></span> '+tr('loading'):tr('searchJobs')+' ↗'}</button><button class="btn" data-action="agent" ${marketBusy||agentBusy||(publicGuestMode&&!accessCode)?'disabled':''}>${agentBusy?'<span class="spinner"></span> '+tr('agentBusy'):'✦ '+tr('agentButton')}</button></div>`:''}<label class="agent-consent"><input type="checkbox" id="agent-share" ${S.shareAgentSkills?'checked':''}><span>${tr('agentShareSkills')}</span></label><p class="hint">${tr('agentPrivacy')}</p></div><section class="card import-dataset-card" style="margin-top:18px"><span class="state">${tr('marketDatasetMode')}</span><h2 style="margin:10px 0 7px">${tr('importTitle')}</h2><p class="subtle">${tr('importDesc')}</p><div class="btn-row" style="margin-top:15px"><button class="btn" data-action="curated-dataset" ${agentBusy||marketBusy?'disabled':''}>✦ ${tr('curatedDatasetAction')}</button><button class="btn soft" data-action="defense-demo">✦ ${tr('demoSafe')}</button><button class="btn soft" data-action="import-dataset">⇧ ${tr('importChoose')}</button><a class="btn outline" href="/assets/example-vacancies-SYNTHETIC.json" download>${tr('importTemplate')} ↗</a><input hidden id="dataset-file" type="file" accept="application/json,.json"></div><p class="hint" style="margin-top:10px">${tr('curatedDatasetNote')}</p><label class="agent-consent" style="margin-top:12px"><input type="checkbox" id="dataset-ai-consent"><span>${tr('datasetAIShare')}</span></label><p class="hint" style="margin-top:13px"><strong>${tr('demoMarketTitle')}</strong> · ${tr('demoSafeNote')}</p></section><div id="market-results">${marketResults()}</div>${foot()}`}
+function market(){return pageHeader('market')+`<div class="card">${(jobsReady&&(!demoProtected||accessCode))?`<div class="fieldrow"><div class="field"><label for="job-query">${tr('jobQuery')}</label><input id="job-query" maxlength="75" placeholder="${tr('jobQueryPlaceholder')}" value="${esc(S.marketParams.query)}"></div><div class="field"><label for="job-city">${tr('location')}</label><select id="job-city">${cityList.map(([id,name])=>`<option value="${id}" ${id===S.marketParams.area?'selected':''}>${id==='40'?tr('cityCountry'):name}</option>`).join('')}</select></div></div><div class="btn-row"><button class="btn outline" data-action="jobs" ${marketBusy||agentBusy||(publicGuestMode&&!accessCode)?'disabled':''}>${marketBusy?'<span class="spinner"></span> '+tr('loading'):tr('searchJobs')+' ↗'}</button><button class="btn" data-action="agent" ${marketBusy||agentBusy||(publicGuestMode&&!accessCode)?'disabled':''}>${agentBusy?'<span class="spinner"></span> '+tr('agentBusy'):'✦ '+tr('agentButton')}</button></div>`:''}<label class="agent-consent"><input type="checkbox" id="agent-share" ${S.shareAgentSkills?'checked':''}><span>${tr('agentShareSkills')}</span></label><p class="hint">${tr('agentPrivacy')}</p></div><section class="card import-dataset-card" style="margin-top:18px"><span class="state">${tr('marketDatasetMode')}</span><h2 style="margin:10px 0 7px">${tr('importTitle')}</h2><p class="subtle">${tr('importDesc')}</p><div class="btn-row" style="margin-top:15px"><button class="btn" data-action="curated-dataset" ${agentBusy||marketBusy?'disabled':''}>✦ ${tr('curatedDatasetAction')}</button><button class="btn soft" data-action="import-dataset">⇧ ${tr('importChoose')}</button><input hidden id="dataset-file" type="file" accept="application/json,.json"></div><p class="hint" style="margin-top:10px">${tr('curatedDatasetNote')}</p><label class="agent-consent" style="margin-top:12px"><input type="checkbox" id="dataset-ai-consent"><span>${tr('datasetAIShare')}</span></label></section><div id="market-results">${marketResults()}</div>${foot()}`}
 function audit(){let v=[],p=S.profile;if(!p.name.trim())v.push('auditName');if(!p.role.trim())v.push('auditRole');if(p.summary.trim().length<80)v.push('auditSummary');if(skills().length<3)v.push('auditSkills');if(!p.education.trim())v.push('auditEdu');if(!p.experience.trim())v.push('auditExp');if(!p.achievements.trim())v.push('auditAchievements');if(!/^\S+@\S+\.\S+$/.test(p.email.trim()))v.push('auditEmail');return v.length?v:['auditGood']}
 function auditView(){return `<div class="kpi"><div class="ico">◉</div><div><strong>${completed()}%</strong><div class="hint">${tr('auditScore')}</div></div></div><div class="meter"><span style="width:${completed()}%"></span></div><p class="notice warning" style="margin:15px 0">${tr('auditNote')}</p><button class="btn soft" data-action="audit">${tr('auditButton')}</button><div id="audit-output" style="margin-top:15px"></div>`}
 function assistantMarkdown(content) {
@@ -755,17 +723,17 @@ function chatMarketControls(){
   </ul></details>`;
 }
 
-function assistant(){return pageHeader('assistant')+accessPanel()+aiProbeMarkup()+
+function assistant(){return pageHeader('assistant')+
  `<div class="grid" style="align-items:start">
- <div class="chat-shell"><div class="chat-title"><div style="font-size:26px">✦</div><div><h3>${tr('chatTitle')}</h3><p>${apiReady?tr('chatReady'):tr('chatOffline')}</p></div></div>
+ <div class="chat-shell"><div class="chat-title"><div style="font-size:26px">✦</div><div><h3>${tr('chatTitle')}</h3>${apiReady?'':`<p>${({kk:'Кеңесші қазір қолжетімсіз.',ru:'Советник сейчас недоступен.',en:'The advisor is currently unavailable.'})[S.lang]}</p>`}</div></div>
  <div class="chat-body" id="chat-body" role="log" aria-live="polite">${chatMessages()}</div>
  <div class="chat-suggestions"><span class="hint">${tr('quickTitle')}</span>
  ${['quick1','quick2','quick3'].map(k=>`<button class="quick-chip" data-action="quick-prompt" data-prompt="${k}" >${tr(k)}</button>`).join('')}</div>
  <form id="chat-form" class="chat-controls"><textarea id="chat-input" placeholder="${tr('chatInput')}" aria-label="${tr('chatInput')}" maxlength="4000">${esc(chatDraft)}</textarea><button type="submit" class="btn" ${chatBusy?'disabled':''}>${tr('send')} ↗</button></form>
- <div class="chat-privacy"><p class="hint">${tr('chatSendPrivacy')}</p><label class="agent-consent"><input type="checkbox" id="chat-share" ${S.shareChatProfile?'checked':''}><span>${tr('chatShare')}</span></label>${chatMarketControls()}<p class="hint">${aiProvider==='gemini'?tr('providerPrivacy'):(apiReady?tr('chatConsent'):tr('chatNotReady'))}</p></div></div>
+ <div class="chat-privacy"><p class="hint">${tr('chatSendPrivacy')}</p><label class="agent-consent"><input type="checkbox" id="chat-share" ${S.shareChatProfile?'checked':''}><span>${tr('chatShare')}</span></label>${chatMarketControls()}<p class="hint">${aiProvider==='gemini'?tr('providerPrivacy'):(apiReady?tr('chatConsent'):'')}</p></div></div>
  <div class="card"><h2>${tr('auditTitle')}</h2><div style="margin-top:15px">${auditView()}</div><hr class="divider"><div class="btn-row"><button class="btn outline small" data-page="resume">${tr('resume')} ↗</button><button class="btn warn small" data-action="clear-chat">${tr('clearChat')}</button></div></div></div>
  ${draftPanel()}
- <section class="card cv-ai-section"><div class="section-row" style="margin:0 0 11px"><div><h2>${tr('cvAiTitle')}</h2></div><span class="state">${tr(apiReady?'diagAiSet':'diagAiNo')}</span></div>
+ <section class="card cv-ai-section"><div class="section-row" style="margin:0 0 11px"><div><h2>${tr('cvAiTitle')}</h2></div></div>
  <p class="subtle">${tr('cvAiIntro')}</p>
  <label class="agent-consent"><input type="checkbox" id="cv-review-share" ${cvReviewConsent?'checked':''}><span>${tr('cvAiPermission')}</span></label>
  <p class="hint" style="margin-bottom:12px">${tr('cvAiPrivacy')}</p>
@@ -774,27 +742,6 @@ function assistant(){return pageHeader('assistant')+accessPanel()+aiProbeMarkup(
  <div id="cv-review-result" style="margin-top:18px" aria-live="polite">${aiReviewView()}</div></section>${foot()}`}
 
 function apiHeaders(extra={}) {return {...extra,...(accessCode?{'X-CareerBrand-Access':accessCode}:{})};}
-function accessPanel(){
- if(!demoProtected || publicGuestMode) return '';
- return `<section class="card demo-access" style="margin-bottom:17px"><div class="section-row" style="margin:0 0 9px"><h2>🔐 ${tr('accessTitle')}</h2><span class="state">${tr('demoAccessBadge')}</span></div><p class="subtle">${tr('accessDescription')}</p><div class="fieldrow" style="margin-top:13px;align-items:end"><div class="field"><label for="demo-code">${tr('accessLabel')}</label><input id="demo-code" type="password" autocomplete="off" spellcheck="false" maxlength="256" value=""></div><div class="btn-row"><button type="button" class="btn soft" data-action="save-demo-code">${tr('accessSave')}</button><button type="button" class="btn outline" data-action="clear-demo-code">${tr('accessClear')}</button></div></div></section>`;
-}
-// The administrator can still unlock diagnostics from the lower part of the dashboard.
-// No guest-mode announcements, admin code forms or technical notices in CV/chat.
-function adminControlsPanel(){
- if(!publicGuestMode || !demoProtected)return '';
- return `<details class="admin-tools" style="margin-top:16px"><summary class="hint" style="cursor:pointer">${tr('guestAdminTitle')}</summary><div class="fieldrow" style="margin-top:12px;align-items:end"><div class="field"><label for="demo-code">${tr('accessLabel')}</label><input id="demo-code" type="password" autocomplete="off" spellcheck="false" maxlength="256"></div><div class="btn-row"><button type="button" class="btn soft" data-action="save-demo-code">${tr('accessSave')}</button><button type="button" class="btn outline" data-action="clear-demo-code">${tr('accessClear')}</button></div></div></details>`;
-}
-function aiProbeMarkup(){
- if(!apiReady||(publicGuestMode&&!accessCode))return '';
- return `<section class="card" style="margin-top:15px"><h2>${tr('aiProbeTitle')}</h2><p class="subtle" style="margin:9px 0">${tr('aiProbeDesc')}</p><button class="btn soft" data-action="probe-ai" ${aiProbeBusy?'disabled':''}>${aiProbeBusy?tr('aiProbeWorking'):tr('aiProbeRun')}</button>${aiProbe?.ok?`<p class="notice" style="margin-top:12px">✓ ${tr('aiProbeSuccess')} · ${tr('aiProbeLast')}: ${esc(aiProbe.checkedAt)}</p>`:aiProbe?.error?`<p class="notice warning" style="margin-top:12px">${esc(apiError(aiProbe.error))}</p>`:`<p class="hint" style="margin-top:10px">${tr('aiProbeNote')}</p>`}</section>`;
-}
-async function probeAI(){
- if(aiProbeBusy)return;
- aiProbeBusy=true;renderPage();
- try{const r=await fetch('/api/probe-ai',{method:'POST',headers:apiHeaders({'Content-Type':'application/json'}),body:'{}'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.code||'AI_UPSTREAM');aiProbe=d;notify(tr('aiProbeSuccess'));}
- catch(e){aiProbe={error:e.message};notify(apiError(e.message));}
- finally{aiProbeBusy=false;renderPage();}
-}
 function marketErrorText(error){
  const message=apiError(error?.code||error?.message||error);
  return Number.isSafeInteger(error?.retryAfterSeconds)
@@ -803,48 +750,7 @@ function marketErrorText(error){
 function marketRequestError(data){
  return Object.assign(Error(data.code||'HH_BAD_RESPONSE'),{retryAfterSeconds:data.retryAfterSeconds});
 }
-function diagnosticMarkup(){
- if(!serviceCheck)return `<p class="subtle" style="margin:12px 0">${tr('diagnosticsInitial')}</p>`;
- const ai=serviceCheck.aiStatus==='configured_unverified'?tr('diagAiSet'):tr('diagAiNo');
- const job=serviceCheck.jobsStatus==='connected'?tr('diagJobsYes'):tr('diagJobsNo');
- const diagnostic=serviceCheck.jobsDiagnostic;
- const detail=serviceCheck.jobsStatus==='unavailable'?marketErrorText(diagnostic||'HH_UNAVAILABLE'):job;
- const status=Number.isInteger(diagnostic?.httpStatus)?fmt('hhStatus',{status:diagnostic.httpStatus}):'';
- const credentials=typeof diagnostic?.tokenConfigured==='boolean'
-  ? tr(diagnostic.tokenConfigured?'hhTokenSet':'hhTokenUnset') : '';
- return `<div class="service-status"><div>✦ ${esc(ai)} · ${esc(serviceCheck.aiProvider||'')}</div>
-  <div>▥ ${esc(detail)}</div>${status?`<div class="hint">${esc(status)}</div>`:''}
-  ${credentials?`<div class="hint">${esc(credentials)}</div>`:''}
-  <div class="hint">${esc(serviceCheck.checkedAt||'')}</div></div>`;
-}
-async function checkServices(){
- if(diagnosticBusy)return;
- diagnosticBusy=true;renderPage();
- try{const r=await fetch('/api/check-services',{headers:apiHeaders()});const d=await r.json();if(!r.ok||!d.checkedAt)throw Error(d.code||'ERROR');serviceCheck=d;notify(tr('diagDone'))}
- catch{serviceCheck=null;notify(tr('diagError'))}
- finally{diagnosticBusy=false;renderPage()}
-}
-function backupPayload(){
- return {kind:'careerbrand-ai-backup',version:5,exportedAt:new Date().toISOString(),lang:S.lang,cvLang:S.cvLang,profile:S.profile,projects:S.projects,meta:S.meta};
-}
-function exportBackup(){
- const content=JSON.stringify(backupPayload(),null,2);const blob=new Blob([content],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);
- const link=document.createElement('a');link.href=url;link.download='CareerBrand_AI_backup_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),250);
-}
-async function importBackup(file){
- if(!file||file.size>100_000)return notify(tr('backupInvalid'));
- try{
-  const data=JSON.parse(await file.text());
-  if(data?.kind!=='careerbrand-ai-backup'||data?.version!==5||!data.profile||!Array.isArray(data.projects)||!data.meta||data.projects.length>35)throw Error('Invalid backup');
-  if(!confirm(tr('backupConfirm')))return;
-  const original=blank();const keys=Object.keys(original.profile);const profile=Object.fromEntries(keys.map(k=>[k,typeof data.profile[k]==='string'?data.profile[k].slice(0,2500):'']));
-  const meta=Object.fromEntries(Object.keys(original.meta).map(k=>[k,typeof data.meta[k]==='string'?data.meta[k].slice(0,140):'']));
-  const projects=data.projects.map(x=>({name:typeof x?.name==='string'?x.name.slice(0,140):'',desc:typeof x?.desc==='string'?x.desc.slice(0,1500):'',link:typeof x?.link==='string'&&/^https?:\/\//.test(x.link)?x.link.slice(0,500):''})).filter(x=>x.name&&x.desc);
-  clearChat();
-  S={...original,profile,projects,meta,lang:['kk','ru','en'].includes(data.lang)?data.lang:'kk',cvLang:['kk','ru','en'].includes(data.cvLang)?data.cvLang:null};editingProjectId=-1;cvReview=null;cvReviewConsent=false;serviceCheck=null;
-  save();document.documentElement.lang=S.lang;shell();notify(tr('backupImported'));
- }catch{notify(tr('backupInvalid'))}
-}
+
 const PAGE_PATH={overview:'/',brand:'/brand',resume:'/cv',portfolio:'/portfolio',video:'/video',market:'/market',assistant:'/assistant',research:'/research',media:'/media'};
 const PATH_PAGE=Object.fromEntries(Object.entries(PAGE_PATH).map(([k,v])=>[v,k]));
 if(typeof window !== 'undefined' && window.location && PATH_PAGE[window.location.pathname])S.page=PATH_PAGE[window.location.pathname];
@@ -1013,15 +919,14 @@ function sampleWorkspace(){const example={name:'Айдана Әли',role:'Junio
  return {...blank(),lang,demoActive:true,profile:{...blank().profile,...example},
   projects:[{name:'Сатылымдарды талдау (демо)',desc:'Ойдан шығарылған оқу жобасы: кестелерді тазалау, негізгі көрсеткіштерді шығару және диаграммалар жасау.',link:''}]};
 }
-function reset(){if(!confirm(tr('resetConfirm')))return;const keepLang=S.lang;clearChat();clearVideoPreview();S=blank();S.lang=keepLang;cvReview=null;cvReviewConsent=false;save();shell();notify(tr('allCleared'))}
 root.addEventListener('click',async e=>{const btn=e.target.closest('button');if(!btn)return;if(btn.dataset.page){navigate(btn.dataset.page);return}const action=btn.dataset.action;if(action==='toggle-theme'){theme=theme==='dark'?'light':'dark';applyTheme();try{localStorage.setItem('careerbrand-theme-v7',theme)}catch{}shell();return}if(action==='generate-draft'){await generateDraft();return}
 if(action==='review-draft'){draftReview=true;draftReplacements.clear();renderPage();document.querySelector('[data-action="confirm-draft"]')?.focus();return}
 if(action==='cancel-draft'){draftReview=false;draftReplacements.clear();renderPage();document.querySelector('[data-action="review-draft"]')?.focus();return}
 if(action==='confirm-draft'){importDraft();return}
 if(action==='remove-video-preview'){clearVideoPreview();renderPage();return}
 if(action==='retry-chat'){await sendChat(true);return}
-if(action==='cv-ai-review'){await reviewResume();return}if(action==='curated-dataset'){await loadCuratedDataset();return}if(action==='import-dataset'){document.getElementById('dataset-file')?.click();return}if(action==='quick-prompt'){if(chatBusy)return;const prompt=tr(btn.dataset.prompt);updateChatDraft(prompt);const field=document.getElementById('chat-input');if(field)field.value=prompt;await sendChat();return}if(action==='defense-demo'){loadDefenseDemo();return}if(action==='reset'){reset();return}if(action==='print'){window.print();return}if(action==='copy-script'){await copy(videoScript());return}if(action==='copy-brand'){await copy(brandStatement());return}if(action==='check-services'){await checkServices();return}if(action==='probe-ai'){await probeAI();return}if(action==='save-demo-code'){const val=document.getElementById('demo-code')?.value.trim()||'';if(!val){notify(tr('accessMissing'));return}accessCode=val;try{sessionStorage.setItem('careerbrand-demo-code',accessCode)}catch{}serviceCheck=null;renderPage();notify(tr('accessSaved'));return}if(action==='clear-demo-code'){accessCode='';try{sessionStorage.removeItem('careerbrand-demo-code')}catch{}serviceCheck=null;aiProbe=null;renderPage();notify(tr('accessCleared'));return}if(action==='export-backup'){exportBackup();return}if(action==='import-backup'){document.getElementById('backup-file')?.click();return}if(action==='edit-project'){const ix=Number(btn.dataset.id);const proj=S.projects[ix];if(!proj)return;editingProjectId=ix;renderPage();document.getElementById('project-name').value=proj.name;document.getElementById('project-desc').value=proj.desc;document.getElementById('project-link').value=proj.link||'';document.getElementById('project-name').focus();return}if(action==='add-project'){const name=document.getElementById('project-name')?.value.trim(),desc=document.getElementById('project-desc')?.value.trim(),link=document.getElementById('project-link')?.value.trim();if(!name||!desc){notify(tr('required'));return}if(link&&!/^https?:\/\//i.test(link)){notify('https://');return}const project={name:name.slice(0,140),desc:desc.slice(0,1500),link:link.slice(0,500)};const updated=editingProjectId>=0;if(updated)S.projects[editingProjectId]=project;else S.projects.push(project);editingProjectId=-1;save();renderPage();notify(tr(updated?'projectUpdated':'projectAdded'));return}if(action==='remove-project'){S.projects.splice(Number(btn.dataset.id),1);editingProjectId=-1;save();renderPage();notify(tr('projectRemoved'));return}if(action==='jobs'){await getJobs();return}if(action==='agent'){await getAgent();return}if(action==='audit'){const out=document.getElementById('audit-output');out.innerHTML=audit().map(k=>`<div class="auto-check"><b>✓</b><span>${tr(k)}</span></div>`).join('');return}if(action==='clear-chat'){clearChat();renderPage();return}});
-root.addEventListener('input',e=>{if(e.target.id==='chat-input'){updateChatDraft(e.target.value);return;}const meta=e.target.dataset.meta;if(meta&&['name','major','school','supervisor'].includes(meta)){S.meta[meta]=e.target.value.slice(0,140);save();const f=document.querySelector('.footer');if(f)f.outerHTML=foot();return}const key=e.target.dataset.field;if(!key)return;S.profile[key]=e.target.value.slice(0,2500);save();if(S.page==='resume'){const cv=document.getElementById('cv-paper');if(cv)cv.innerHTML=cvPaper();const bar=document.querySelector('.completion-bar');if(bar)bar.style.width=completed()+'%';const label=document.getElementById('cv-completion');if(label)label.textContent=tr('completion')+': '+completed()+'%'}if(S.page==='brand'){const element=document.getElementById('brand-text');if(element)element.textContent=brandStatement()}});
+if(action==='cv-ai-review'){await reviewResume();return}if(action==='curated-dataset'){await loadCuratedDataset();return}if(action==='import-dataset'){document.getElementById('dataset-file')?.click();return}if(action==='quick-prompt'){if(chatBusy)return;const prompt=tr(btn.dataset.prompt);updateChatDraft(prompt);const field=document.getElementById('chat-input');if(field)field.value=prompt;await sendChat();return}if(action==='print'){window.print();return}if(action==='copy-script'){await copy(videoScript());return}if(action==='copy-brand'){await copy(brandStatement());return}if(action==='edit-project'){const ix=Number(btn.dataset.id);const proj=S.projects[ix];if(!proj)return;editingProjectId=ix;renderPage();document.getElementById('project-name').value=proj.name;document.getElementById('project-desc').value=proj.desc;document.getElementById('project-link').value=proj.link||'';document.getElementById('project-name').focus();return}if(action==='add-project'){const name=document.getElementById('project-name')?.value.trim(),desc=document.getElementById('project-desc')?.value.trim(),link=document.getElementById('project-link')?.value.trim();if(!name||!desc){notify(tr('required'));return}if(link&&!/^https?:\/\//i.test(link)){notify('https://');return}const project={name:name.slice(0,140),desc:desc.slice(0,1500),link:link.slice(0,500)};const updated=editingProjectId>=0;if(updated)S.projects[editingProjectId]=project;else S.projects.push(project);editingProjectId=-1;save();renderPage();notify(tr(updated?'projectUpdated':'projectAdded'));return}if(action==='remove-project'){S.projects.splice(Number(btn.dataset.id),1);editingProjectId=-1;save();renderPage();notify(tr('projectRemoved'));return}if(action==='jobs'){await getJobs();return}if(action==='agent'){await getAgent();return}if(action==='audit'){const out=document.getElementById('audit-output');out.innerHTML=audit().map(k=>`<div class="auto-check"><b>✓</b><span>${tr(k)}</span></div>`).join('');return}if(action==='clear-chat'){clearChat();renderPage();return}});
+root.addEventListener('input',e=>{if(e.target.id==='chat-input'){updateChatDraft(e.target.value);return;}const key=e.target.dataset.field;if(!key)return;S.profile[key]=e.target.value.slice(0,2500);save();if(S.page==='resume'){const cv=document.getElementById('cv-paper');if(cv)cv.innerHTML=cvPaper();const bar=document.querySelector('.completion-bar');if(bar)bar.style.width=completed()+'%';const label=document.getElementById('cv-completion');if(label)label.textContent=tr('completion')+': '+completed()+'%'}if(S.page==='brand'){const element=document.getElementById('brand-text');if(element)element.textContent=brandStatement()}});
 root.addEventListener('change',e=>{if(e.target.id==='draft-consent'){draftConsent=e.target.checked}
 if(e.target.id==='chat-market-share'){chatMarketConsent=e.target.checked?S.market:null}
 if(e.target.id==='draft-language'){draftLang=e.target.value}
@@ -1030,7 +935,7 @@ if(e.target.dataset.draftReplace){
  if(e.target.checked)draftReplacements.add(field);else draftReplacements.delete(field);
 }
 if(e.target.id==='cv-lang'){S.cvLang=e.target.value;save();const paper=document.getElementById('cv-paper');if(paper)paper.innerHTML=cvPaper()}if(e.target.id==='cv-review-share'){cvReviewConsent=Boolean(e.target.checked)}if(e.target.id==='language'){S.lang=e.target.value;document.documentElement.lang=S.lang;cvReview=null;if(S.market?.analysis){S.market.report=localRuleReport(S.market.analysis);S.market.aiNarrative=null;S.market.aiStatus='not_requested'}save();shell()}if(e.target.id==='job-city'){S.marketParams.area=e.target.value;save()}if(e.target.id==='agent-share'){S.shareAgentSkills=Boolean(e.target.checked);save()}if(e.target.id==='chat-share'){S.shareChatProfile=Boolean(e.target.checked);save()}});
-root.addEventListener('change',e=>{if(e.target?.id==='backup-file'){const file=e.target.files?.[0];if(file)importBackup(file);e.target.value='';}if(e.target?.id==='dataset-file'){const file=e.target.files?.[0];if(file)importDataset(file);e.target.value='';}});
+root.addEventListener('change',e=>{if(e.target?.id==='dataset-file'){const file=e.target.files?.[0];if(file)importDataset(file);e.target.value='';}});
 root.addEventListener('change',e=>{
  if(e.target.id==='video-preview-file'){
   showVideoPreview(e.target.files?.[0]);
