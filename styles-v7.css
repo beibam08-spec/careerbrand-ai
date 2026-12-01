@@ -360,3 +360,53 @@ html[data-theme="light"] .editorial-shell .btn:not(.outline):not(.soft):not(.war
   .reading-feature,.reading-guides { grid-template-columns: minmax(0,1fr); }
   .reading-guides article + article { padding-top: 17px; border-top: 1px solid var(--line); }
 }
+
+/* Brand Guide surfaces and readable headings */
+.editorial-hero-copy { container-type: inline-size; }
+.editorial-hero h1 {
+  font-size: clamp(26px, 13cqw, 76px);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-wrap: balance;
+}
+html[data-theme] .editorial-shell :is(.profile-cover,.chat-body,.ai-review-group,.ai-review-example,.agent-ai-body) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+html[data-theme] .editorial-shell :is(.profile-avatar,.ico,.pill,.chip,.state:not(.off),.quick-chip,.btn.soft) {
+  background: var(--hover);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-theme] .editorial-shell :is(.btn.soft,.quick-chip):hover:not(:disabled) {
+  background: var(--ring);
+  color: var(--ink);
+}
+html[data-theme] .editorial-shell .chat-title {
+  background: #4e2938;
+  border-color: #6d4655;
+}
+html[data-theme] .editorial-shell .chat-title > div:first-child { color: #fff2de; }
+html[data-theme] .editorial-shell .chat-title p { color: #f0ddd3; }
+html[data-theme] .editorial-shell .bubble.bot {
+  background: var(--card); border-color: var(--line); color: var(--ink);
+}
+html[data-theme] .editorial-shell .bubble.user { background: #5f601e; color: #fffaf0; }
+html[data-theme] .editorial-shell :is(.meter > span,.barline .fill) { background: var(--accent); }
+html[data-theme] .editorial-shell :is(.empty-icon,.auto-check b) { color: var(--accent); }
+html[data-theme] .editorial-shell :is(.auto-check,.ai-review-group h3,.ai-review-group ul) { color: var(--ink); border-color: var(--line); }
+html[data-theme] .editorial-shell :is(button,a,textarea,input,select,summary):focus-visible { outline-color: var(--accent); }
+.editorial-shell .cv-paper { box-shadow: none; border-color: #d3c5b4; }
+.editorial-shell .cv-paper .cv-name { color: #381c29; }
+.editorial-shell .cv-paper :is(.cv-job,h4) { color: #5f601e; }
+.editorial-shell .cv-paper :is(.cv-meta,p) { color: #66534f; }
+html[data-theme] .editorial-shell .cv-paper .pill { color: #5f601e; background: #f0ecda; }
+.toast { background: #4e2938; box-shadow: none; }
+@media(max-width:690px){ .editorial-hero h1 { font-size: clamp(34px, 10cqw, 60px); } }
+@media print {
+  .editorial-shell .cv-paper .cv-name { color: #381c29!important; }
+  .editorial-shell .cv-paper :is(.cv-job,h4) { color: #5f601e!important; }
+  .editorial-shell .cv-paper p { color: #66534f!important; }
+  .editorial-shell .cv-paper .pill { color: #5f601e!important; background: #f0ecda!important; }
+}
