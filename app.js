@@ -361,7 +361,7 @@ function shell(){
  const navButton=page=>`<button type="button" data-page="${page}" ${S.page===page?'aria-current="page"':''}>${pageLabel(page)}</button>`;
  root.innerHTML=`<a href="#content" class="skip-link">${tr('dashSkip')}</a><div class="editorial-shell">
   <header class="editorial-header">
-   <button type="button" class="editorial-brand" data-page="overview" ${S.page==='overview'?'aria-current="page"':''}>Brand Guide</button>
+   <button type="button" class="editorial-brand" data-page="overview" ${S.page==='overview'?'aria-current="page"':''}><img src="/assets/brand-guide-logo.png" width="176" height="118" alt=""><span>Brand Guide</span></button>
    <nav class="editorial-nav" aria-label="${tr('dashMobileNav')}">
     ${primaryPages.map(navButton).join('')}
     <details class="editorial-more" ${extraPages.includes(S.page)?'data-current':''}><summary>${copy.more}</summary><div>${extraPages.map(navButton).join('')}</div></details>
@@ -488,15 +488,14 @@ function showVideoPreview(file){
 const cityList=[['160','Алматы'],['159','Астана'],['205','Шымкент'],['177','Қарағанды'],['40','Қазақстан']];
 function media(){
  const words={
-  kk:{story:'Алғашқы мансап қадамы',storyText:'Студенттің кәсіби жолы туралы 12 секундтық анимация. Иллюстрация ЖИ арқылы жасалды.',tour:'Құралдар қалай жұмыс істейді',intro:'Түйіндеме, портфолио және ЖИ агенті 18 секундта.'},
-  ru:{story:'Первый карьерный шаг',storyText:'12-секундная анимация о начале карьеры студента. Иллюстрация создана с помощью ИИ.',tour:'Как работают инструменты',intro:'Резюме, портфолио и анализ вакансий за 18 секунд.'},
-  en:{story:'The first career step',storyText:'A 12-second animation about starting a student career, with an AI-generated illustration.',tour:'How the tools work',intro:'The resume builder, portfolio and job analysis in 18 seconds.'}
+  kk:{story:'Алғашқы мансап қадамы',tour:'Құралдар қалай жұмыс істейді',intro:'Түйіндеме, портфолио және ЖИ агенті 18 секундта.'},
+  ru:{story:'Первый карьерный шаг',tour:'Как работают инструменты',intro:'Резюме, портфолио и анализ вакансий за 18 секунд.'},
+  en:{story:'The first career step',tour:'How the tools work',intro:'The resume builder, portfolio and job analysis in 18 seconds.'}
  }[S.lang];
  return `<div class="section-header"><h1>${tr('mediaTitle')}</h1></div>
  <section class="card">
   <h2>${esc(words.story)}</h2>
-  <p class="subtle" style="margin:9px 0 14px">${esc(words.storyText)}</p>
-  <video class="promo-video" controls playsinline preload="metadata" poster="/assets/career-story-art.jpg" aria-label="${esc(words.story)}"><source src="/assets/career-story.mp4" type="video/mp4"></video>
+  <video class="promo-video" controls playsinline preload="metadata" style="margin-top:12px" poster="/assets/career-story-art.jpg" aria-label="${esc(words.story)}"><source src="/assets/career-story.mp4" type="video/mp4"></video>
  </section>
  <section class="card" style="margin-top:18px">
   <h2>${esc(words.tour)}</h2>

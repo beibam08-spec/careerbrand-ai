@@ -422,3 +422,7 @@ html[data-theme="dark"] .editorial-shell .btn:not(.outline):not(.soft):not(.warn
   background: #d1d291; color: #26250d; border-color: #d1d291; box-shadow: none;
 }
 html[data-theme="dark"] .editorial-shell .btn:not(.outline):not(.soft):not(.warn):hover { background: #e1e2ac; }
+
+.editorial-brand { display: inline-flex; align-items: center; gap: 10px; }
+.editorial-brand img { width: clamp(43px, 5.2vw, 74px); height: auto; }
+html[data-theme="dark"] .editorial-brand img { filter: invert(1); }
