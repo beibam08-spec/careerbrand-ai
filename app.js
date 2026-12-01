@@ -469,20 +469,22 @@ function showVideoPreview(file){
 const cityList=[['160','Алматы'],['159','Астана'],['205','Шымкент'],['177','Қарағанды'],['40','Қазақстан']];
 function media(){
  const words={
-  kk:{intro:'Түйіндеме, портфолио және ЖИ агентінің жұмысы 18 секундта.',gallery:'Жұмыс үстелінен үш көрініс',photos:['Түйіндеме парағы','Портфолио парағы','Алматы картасы']},
-  ru:{intro:'Резюме, портфолио и анализ вакансий за 18 секунд.',gallery:'Три детали рабочего стола',photos:['Лист резюме','Лист портфолио','Карта Алматы']},
-  en:{intro:'See the resume builder, portfolio and job analysis in 18 seconds.',gallery:'Three details from the desk',photos:['Resume sheet','Portfolio sheet','Map of Almaty']}
+  kk:{story:'Алғашқы мансап қадамы',storyText:'Студенттің кәсіби жолы туралы 12 секундтық анимация. Иллюстрация ЖИ арқылы жасалды.',tour:'Құралдар қалай жұмыс істейді',intro:'Түйіндеме, портфолио және ЖИ агенті 18 секундта.'},
+  ru:{story:'Первый карьерный шаг',storyText:'12-секундная анимация о начале карьеры студента. Иллюстрация создана с помощью ИИ.',tour:'Как работают инструменты',intro:'Резюме, портфолио и анализ вакансий за 18 секунд.'},
+  en:{story:'The first career step',storyText:'A 12-second animation about starting a student career, with an AI-generated illustration.',tour:'How the tools work',intro:'The resume builder, portfolio and job analysis in 18 seconds.'}
  }[S.lang];
- const gallery=words.photos.map((label,i)=>`<figure class="media-figure"><img src="/assets/desk-${i+1}.jpg" alt="" loading="lazy" width="360" height="260"><figcaption>${esc(label)}</figcaption></figure>`).join('');
  const af=(key,label)=>`<div class="field"><label for="meta-${key}">${tr(label)}</label><input id="meta-${key}" data-meta="${key}" value="${esc(S.meta[key]||'')}" placeholder="${esc(tr('authorPlaceholder'))}"></div>`;
  return pageHeader('media')+`
  <section class="card">
-  <h2>${tr('promoVideo')}</h2>
-  <p class="subtle" style="margin:9px 0 14px">${esc(words.intro)}</p>
-  <video class="promo-video" controls playsinline preload="metadata" poster="/assets/tour-poster.jpg" aria-label="${esc(words.intro)}"><source src="/assets/careerbrand-tour.mp4" type="video/mp4"></video>
+  <h2>${esc(words.story)}</h2>
+  <p class="subtle" style="margin:9px 0 14px">${esc(words.storyText)}</p>
+  <video class="promo-video" controls playsinline preload="metadata" poster="/assets/career-story-art.jpg" aria-label="${esc(words.story)}"><source src="/assets/career-story.mp4" type="video/mp4"></video>
  </section>
- <div class="section-row"><h2>${esc(words.gallery)}</h2></div>
- <div class="media-gallery" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">${gallery}</div>
+ <section class="card" style="margin-top:18px">
+  <h2>${esc(words.tour)}</h2>
+  <p class="subtle" style="margin:9px 0 14px">${esc(words.intro)}</p>
+  <video class="promo-video" controls playsinline preload="none" poster="/assets/tour-poster.jpg" aria-label="${esc(words.intro)}"><source src="/assets/careerbrand-tour.mp4" type="video/mp4"></video>
+ </section>
  <div class="grid" style="align-items:start;margin-top:18px">
   <section class="card"><h2>${tr('ambientTitle')}</h2><p class="subtle" style="margin:9px 0 18px">${tr('ambientNote')}</p><audio class="media-audio" controls preload="none"><source src="/assets/career-ambient.mp3" type="audio/mpeg"></audio></section>
   <section class="card"><h2>${tr('authorTitle')}</h2><p class="subtle" style="margin-bottom:16px">${tr('authorIntro')}</p><div class="fieldrow">${af('name','authorName')}${af('major','authorMajor')}${af('school','authorSchool')}${af('supervisor','authorSupervisor')}</div><p class="hint">${tr('metaSaved')}: ${esc(S.meta.name||tr('authorPlaceholder'))}</p></section>
