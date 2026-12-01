@@ -339,3 +339,24 @@ html[data-theme="light"] .editorial-shell .btn:not(.outline):not(.soft):not(.war
   .editorial-shortcuts { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .editorial-shortcuts button:nth-child(odd) { border-inline-start: 0; }
 }
+
+/* Practical reading on the homepage */
+.reading-jump, .reading-action { color: var(--accent); font-weight: 700; text-underline-offset: 4px; }
+.reading-jump { font-size: 14px; }
+.reading-action { border: 0; background: none; padding: 8px 0; text-align: left; cursor: pointer; }
+.reading-action:hover { text-decoration: underline; }
+.career-reading { margin-block: clamp(25px,4vw,58px); border-top: 1px solid var(--accent); padding-top: clamp(20px,3vw,42px); }
+.career-reading h2 { font-size: clamp(27px,4vw,53px); margin-bottom: 19px; }
+.career-reading h3 { font: 700 clamp(21px,2.4vw,34px)/1.12 Georgia,serif; letter-spacing: -.03em; }
+.career-reading p { margin-block: 10px; color: var(--muted); line-height: 1.6; }
+.reading-feature,.reading-guides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(18px,4vw,65px); }
+.reading-feature { background: var(--card); padding: clamp(17px,3.3vw,48px); border: 1px solid var(--line); }
+.reading-skills { list-style: none; padding: 0; margin: 0 0 14px; }
+.reading-skills li { display: grid; grid-template-columns: 65px minmax(0,1fr) 32px; align-items: center; gap: 10px; margin-block: 10px; }
+.reading-track { display: block; background: var(--ring); height: 8px; }
+.reading-track i { display: block; height: 100%; background: var(--accent); }
+.reading-guides { padding: clamp(19px,3vw,38px) 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 690px) {
+  .reading-feature,.reading-guides { grid-template-columns: minmax(0,1fr); }
+  .reading-guides article + article { padding-top: 17px; border-top: 1px solid var(--line); }
+}

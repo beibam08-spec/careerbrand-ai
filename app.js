@@ -388,14 +388,56 @@ function foot(){
  const faculty={kk:'Цифрлық технологиялар мектебі',ru:'Школа цифровых технологий',en:'School of Digital Technologies'}[S.lang];
  return `<footer class="footer"><strong>CareerBrand AI</strong> · Нархоз университеті · ${esc(faculty)} · ${tr('subject')} · © 2026<br><strong>${esc(PROJECT_CREDIT_LABEL[S.lang])}:</strong> ${esc(PROJECT_CREDITS[S.lang])}</footer>`;
 }
+const homeReading={
+ kk:{
+  scroll:'Төменде — нақты мысалдар', heading:'Мансапқа алғашқы қадам',
+  market:'Алматыдағы Python вакансияларында қандай дағдылар сұралады?',
+  source:'Taylor.kz-тен 2026 жылғы 29 қарашада жиналған 7 жарияланым',
+  note:'Сандар әр дағдының осы іріктемедегі қанша жарияланымда аталғанын көрсетеді.',
+  openMarket:'Іріктемені талдау',
+  resume:['Алғашқы түйіндемеге не жазуға болады?','Оқу жобасын немесе волонтерлік жұмысты ал. Не істегеніңді, қандай құрал қолданғаныңды және қандай нәтиже шыққанын бір сөйлеммен жаз.','Түйіндемені ашу'],
+  portfolio:['Бір жобаны қалай таныстыруға болады?','Жобаның мақсатын, өз үлесіңді және нәтижесін үш қысқа сөйлеммен көрсет. Бар болса, жұмысқа сілтеме қос.','Жоба қосу']
+ },
+ ru:{
+  scroll:'Дальше — конкретные примеры',heading:'Первый шаг в карьере',
+  market:'Какие навыки ищут в вакансиях Python в Алматы?',
+  source:'7 объявлений, собранных на Taylor.kz 29 ноября 2026 года',
+  note:'Числа показывают, в скольких объявлениях этой выборки упоминается каждый навык.',
+  openMarket:'Разобрать выборку',
+  resume:['Что написать в первом резюме?','Возьми учебный или волонтёрский проект. В одном предложении опиши, что ты сделал, какой инструмент использовал и что получилось.','Открыть резюме'],
+  portfolio:['Как представить один проект?','Опиши цель, свой вклад и результат в трёх коротких предложениях. Если есть ссылка на работу, приложи её.','Добавить проект']
+ },
+ en:{
+  scroll:'See practical examples below',heading:'Take your first career step',
+  market:'Which skills appear in Almaty Python job postings?',
+  source:'7 postings collected from Taylor.kz on November 29, 2026',
+  note:'The numbers show how many postings in this sample mention each skill.',
+  openMarket:'Analyze the sample',
+  resume:['What goes in a first resume?','Pick a class or volunteer project. In one sentence, describe what you did, the tool you used, and the result.','Open the resume builder'],
+  portfolio:['How do you present one project?','Use three short sentences to show the goal, your contribution, and the result. Add a link to the work if you have one.','Add a project']
+ }
+};
+
 function overview(){
  const copy=editorialCopy[S.lang];
+ const reading=homeReading[S.lang];
+ const mentions=[['Python',7],['FastAPI',6],['Django',4]];
  return `<div class="dashboard editorial-home">
  <section class="editorial-hero">
-  <div class="editorial-hero-copy"><h1>${copy.title}</h1><span class="editorial-rule" aria-hidden="true"></span><button type="button" class="btn editorial-cta" data-page="resume">${copy.cta}</button></div>
+  <div class="editorial-hero-copy"><h1>${copy.title}</h1><span class="editorial-rule" aria-hidden="true"></span><button type="button" class="btn editorial-cta" data-page="resume">${copy.cta}</button><a class="reading-jump" href="#career-reading">${reading.scroll} <span aria-hidden="true">↓</span></a></div>
   <div class="editorial-desk" role="img" aria-label="${copy.photo}"></div>
  </section>
- <div class="editorial-shortcuts">${primaryPages.map(page=>`<button type="button" data-page="${page}">${pageLabel(page)}</button>`).join('')}</div>
+ <section class="career-reading" id="career-reading" aria-labelledby="reading-heading">
+  <h2 id="reading-heading">${reading.heading}</h2>
+  <article class="reading-feature">
+   <div><h3>${reading.market}</h3><p>${reading.source}</p><button type="button" class="reading-action" data-page="market">${reading.openMarket} <span aria-hidden="true">↗</span></button></div>
+   <div><ul class="reading-skills">${mentions.map(([skill,count])=>`<li><span>${skill}</span><span class="reading-track" aria-hidden="true"><i style="width:${count/7*100}%"></i></span><b>${count}/7</b></li>`).join('')}</ul><p class="hint">${reading.note}</p></div>
+  </article>
+  <div class="reading-guides">${['resume','portfolio'].map(page=>{
+   const [title,body,action]=reading[page];
+   return `<article><h3>${title}</h3><p>${body}</p><button type="button" class="reading-action" data-page="${page}">${action} <span aria-hidden="true">↗</span></button></article>`;
+  }).join('')}</div>
+ </section>
  ${foot()}</div>`;
 }
 
