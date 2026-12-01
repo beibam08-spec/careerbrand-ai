@@ -336,7 +336,7 @@ const NAV_SVG={
  research:'<circle cx="11" cy="11" r="7"/><path d="m16.3 16.3 4.2 4.2M8 11h6M11 8v6"/>',
  media:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1"/><path d="m3 17 6-6 4 4 3-3 5 5"/>'};
 const navIcon=k=>`<svg class="line-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_SVG[k]||NAV_SVG.overview}</svg>`;
-function readTheme(){try{return localStorage.getItem('careerbrand-theme-v7')==='light'?'light':'dark'}catch{return'dark'}}
+function readTheme(){try{return localStorage.getItem('careerbrand-theme-v7')==='dark'?'dark':'light'}catch{return'light'}}
 let theme=readTheme();
 function applyTheme(){if(typeof document==='undefined'||!document.documentElement)return;const el=document.documentElement;if(el.dataset)el.dataset.theme=theme;if(el.style)el.style.colorScheme=theme==='light'?'light':'dark'}
 applyTheme();
@@ -344,12 +344,37 @@ applyTheme();
 function template(k){return `<div class="section-header"><div class="eyebrow">${tr(k+'Eyebrow')===''+k+'Eyebrow'?'':tr(k+'Eyebrow')}</div><h1>${tr(k+'Title')}</h1><p class="subtle">${tr(k+'Sub')}</p></div>`}
 function pageHeader(k){return `<div class="section-header"><div class="eyebrow">${tr(k+'Eyebrow')}</div><h1>${tr(k+'Title')}</h1><p class="subtle">${tr(k+'Sub')}</p></div>`}
 function field(key,label,placeholder='',multi=false){let value=esc(S.profile[key]);return `<div class="field"><label for="field-${key}">${tr(label)}</label>${multi?`<textarea rows="3" id="field-${key}" data-field="${key}" placeholder="${esc(tr(placeholder))}">${value}</textarea>`:`<input id="field-${key}" data-field="${key}" value="${value}" placeholder="${esc(tr(placeholder))}">`}</div>`}
+const editorialCopy={
+ kk:{title:'Мансабыңды өзің құрастыр',cta:'Түйіндеме жасау',resume:'Түйіндеме',more:'Басқа бөлімдер',photo:'Күн түскен үстелдегі түйіндеме, портфолио және Алматы картасы'},
+ ru:{title:'Построй свою карьеру',cta:'Создать резюме',resume:'Резюме',more:'Другие разделы',photo:'Резюме, портфолио и карта Алматы на столе'},
+ en:{title:'Build your own career',cta:'Create a resume',resume:'Resume',more:'More sections',photo:'A résumé, portfolio and map of Almaty on a sunlit desk'}
+};
+const primaryPages=['resume','portfolio','market','assistant'];
+const extraPages=['brand','video','research','media'];
+const pageLabel=page=>page==='resume'?editorialCopy[S.lang].resume:tr(page);
+
 function shell(){
  document.title=tr('siteTitle');
  document.documentElement.lang=S.lang;
  applyTheme();
- const navs=['overview','brand','resume','portfolio','video','market','assistant','research','media'];
- root.innerHTML=`<a href="#content" class="skip-link">${tr('dashSkip')}</a><div class="app-shell"><aside class="side"><div class="brand"><div class="brand-icon"><span>✧</span></div><div><div class="brand-name">careerbrand<span class="brand-dot">.</span><b>ai</b></div><div class="brand-sub">${tr('dashLabel')}</div></div></div><div class="nav-caption">${tr('navTitle')}</div><nav class="nav" aria-label="${tr('dashMobileNav')}">${navs.map(n=>`<button type="button" class="nav-link ${S.page===n?'active':''}" data-page="${n}" ${S.page===n?'aria-current="page"':''}><span class="nav-ico">${navIcon(n)}</span><span>${tr(n)}</span>${S.page===n?'<i class="nav-indicator" aria-hidden="true"></i>':''}</button>`).join('')}</nav><div class="side-divider"></div><div class="side-info"><span class="side-info-indicator"></span><div><strong>CareerBrand AI <small>v9.0</small></strong><p>${tr('menuHelp')}</p></div></div></aside><div class="workspace"><header class="topbar"><div class="topbar-left"><div class="top-eyebrow"><b>${tr(S.page)}</b></div><div class="topbar-subtitle">${tr('dashLabel')}</div></div><div class="top-actions"><span class="mode"><span class="mode-dot"></span>${tr('demo')}</span><button class="theme-toggle" type="button" data-action="toggle-theme" aria-label="${tr('dashTheme')}" title="${tr('dashTheme')}">${theme==='dark'?'☼':'☾'}</button><select id="language" class="language-picker" aria-label="${({kk:'Интерфейс тілі',ru:'Язык интерфейса',en:'Interface language'})[S.lang]}"><option value="kk" ${S.lang==='kk'?'selected':''}>🇰🇿 Қазақша</option><option value="ru" ${S.lang==='ru'?'selected':''}>🇷🇺 Русский</option><option value="en" ${S.lang==='en'?'selected':''}>🇬🇧 English</option></select><div class="user-bubble" aria-hidden="true">${esc((S.profile.name.trim()[0]||'A').toUpperCase())}</div></div></header><main class="container" id="content" tabindex="-1"></main><button type="button" class="assistant-fab" data-page="assistant" title="${tr('assistant')}" aria-label="${tr('assistant')}">✦ <span>${tr('assistant')}</span></button></div></div>`;
+ const copy=editorialCopy[S.lang];
+ const navButton=page=>`<button type="button" data-page="${page}" ${S.page===page?'aria-current="page"':''}>${pageLabel(page)}</button>`;
+ root.innerHTML=`<a href="#content" class="skip-link">${tr('dashSkip')}</a><div class="editorial-shell">
+  <header class="editorial-header">
+   <button type="button" class="editorial-brand" data-page="overview" ${S.page==='overview'?'aria-current="page"':''}>CareerBrand AI</button>
+   <nav class="editorial-nav" aria-label="${tr('dashMobileNav')}">
+    ${primaryPages.map(navButton).join('')}
+    <details class="editorial-more" ${extraPages.includes(S.page)?'data-current':''}><summary>${copy.more}</summary><div>${extraPages.map(navButton).join('')}</div></details>
+   </nav>
+   <div class="editorial-actions">
+    <button class="theme-toggle" type="button" data-action="toggle-theme" aria-label="${tr('dashTheme')}" title="${tr('dashTheme')}">${theme==='dark'?'☼':'☾'}</button>
+    <select id="language" class="language-picker" aria-label="${({kk:'Интерфейс тілі',ru:'Язык интерфейса',en:'Interface language'})[S.lang]}">
+     <option value="kk" ${S.lang==='kk'?'selected':''}>Қаз</option><option value="ru" ${S.lang==='ru'?'selected':''}>Рус</option><option value="en" ${S.lang==='en'?'selected':''}>Eng</option>
+    </select>
+   </div>
+  </header>
+  <main class="editorial-content" id="content" tabindex="-1"></main>
+ </div>`;
  renderPage();
 }
 
@@ -369,32 +394,32 @@ function foot(){
  return `<footer class="footer"><strong>CareerBrand AI</strong> · Нархоз университеті · ${esc(facultyLabel)} · ${tr('subject')} · © 2026<br><strong>${esc(PROJECT_CREDIT_LABEL[S.lang]||PROJECT_CREDIT_LABEL.kk)}:</strong> ${credits}${teacher?`<br>${esc(tr('authorSupervisor'))}: ${esc(teacher)}`:''}<br><span>${tr('storage')}</span></footer>`;
 }
 function overview(){
- const p=S.profile;
  const skillCount=skills().length;
  const profileReady=completed()>=67;
  const projectsReady=S.projects.length>0;
  const marketReady=Boolean(S.market?.vacancies?.length);
- const fullName=p.name.trim().split(/\s+/)[0];
  const navs=[['brand','dashFeatureBrand'],['resume','dashFeatureResume'],['portfolio','dashFeaturePortfolio'],['market','dashFeatureMarket'],['assistant','dashAssistantCard'],['video','featureVideo']];
  const milestones=[
  {title:tr('dashProfile'),done:profileReady,note:tr('dashProgress')+' · '+completed()+'%'},
  {title:tr('dashEvidence'),done:projectsReady,note:tr('dashProjects')+' · '+S.projects.length},
  {title:tr('dashMarket'),done:marketReady,note:marketReady?tr('dashSet'):tr('dashNotConnected')}
  ];
- const dashboardLabel=fullName?`${tr('dashWelcome')}, ${esc(fullName)}`:tr('dashGreeting');
- const circle=completed();
- return `<div class="dashboard page-enter">
- <div class="dashboard-intro"><div><h1>${dashboardLabel}</h1></div></div>
+ const copy=editorialCopy[S.lang];
+ return `<div class="dashboard editorial-home">
  ${accessPanel()}
- <section class="command-hero"><div class="hero-main"><h2>${tr('dashHeroTitle')}</h2><p>${tr('dashHeroDesc')}</p><div class="hero-buttons"><button type="button" class="btn hero-primary" data-page="resume">${tr('dashStart')} <span>↗</span></button><button type="button" class="btn hero-secondary" data-page="assistant">✧ ${tr('dashAsk')}</button></div></div>
- <div class="hero-visual"><div class="constellation-grid"></div><div class="visual-head"><span class="visual-mark">✦</span></div><div class="visual-center"><div class="donut" style="--progress:${circle}"><div><strong>${circle}<small>%</small></strong><span>${tr('dashProgress')}</span></div></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div></div><div class="visual-foot"><span><i class="status-indicator"></i>${tr('dashFilling')}</span><span>${skillCount} · ${tr('dashSkills')}</span></div></div></section>
+ <section class="editorial-hero">
+  <div class="editorial-hero-copy"><h1>${copy.title}</h1><span class="editorial-rule" aria-hidden="true"></span><button type="button" class="btn editorial-cta" data-page="resume">${copy.cta}</button></div>
+  <div class="editorial-desk" role="img" aria-label="${copy.photo}"></div>
+ </section>
+ <div class="editorial-shortcuts">${primaryPages.map(page=>`<button type="button" data-page="${page}">${pageLabel(page)}</button>`).join('')}</div>
+ <div class="editorial-tools">
  <div class="metric-grid"><div class="metric-card"><div class="metric-head"><span>${tr('dashProgress')}</span>${navIcon('resume')}</div><div class="metric-value">${completed()}<small>%</small></div><div class="meter metric-track"><span style="width:${completed()}%"></span></div><div class="metric-note">${tr('dashFilling')}</div></div><div class="metric-card"><div class="metric-head"><span>${tr('dashProjects')}</span>${navIcon('portfolio')}</div><div class="metric-value">${String(S.projects.length).padStart(2,'0')}</div><div class="metric-note">${projectsReady?tr('dashSet'):tr('dashEmpty')}</div></div><div class="metric-card"><div class="metric-head"><span>${tr('dashSkills')}</span>${navIcon('brand')}</div><div class="metric-value">${String(skillCount).padStart(2,'0')}</div><div class="metric-note">${tr('dashStatusNote')}</div></div></div>
  <div class="section-row section-row-lg"><div><h2>${tr('dashModuleTitle')}</h2><p class="subtle">${tr('dashModuleDesc')}</p></div><button class="link-action" data-page="brand">${tr('dashExplore')} <span>↗</span></button></div>
  <div class="module-grid">${navs.map(([k,d])=>`<button type="button" class="module-card module-${k}" data-page="${k}"><div class="module-top"><span class="module-icon">${navIcon(k)}</span></div><div class="module-bottom"><h3>${tr(k)}</h3><p>${tr(d)}</p><span class="module-arrow">↗</span></div></button>`).join('')}</div>
  <div class="insight-grid"><section class="insight-card"><div class="insight-heading"><div><h2>${tr('dashRoadmap')}</h2><p class="subtle">${tr('dashRoadmapSub')}</p></div><span class="insight-deco">◉</span></div><div class="timeline">${[1,2,3].map((n,i)=>`<div class="timeline-row"><div class="timeline-step ${milestones[i].done?'done':''}">${milestones[i].done?'✓':String(n).padStart(2,'0')}</div><div class="timeline-copy"><h3>${tr('step'+n)}</h3><p>${tr('step'+n+'sub')}</p></div><span class="timeline-arrow" aria-hidden="true">→</span></div>`).join('')}</div></section><section class="insight-card current-state"><h2>${tr('dashYourStatus')}</h2><p class="subtle">${tr('dashStatusNote')}</p><div class="status-list">${milestones.map((m,i)=>`<div class="status-item"><span class="status-circle ${m.done?'good':''}">${m.done?'✓':'·'}</span><div><strong>${m.title}</strong><small>${m.note}</small></div><span class="status-chevron">↗</span></div>`).join('')}</div><div class="system-note"><span class="system-spark">✧</span><div><b>${tr('dashAIState')}</b><p>${apiReady?tr('dashAIConfigured'):tr('dashAINotConfigured')}</p></div></div></section></div>
  <div class="section-row section-row-lg settings-heading"><div><div class="eyebrow">${tr('toolsDataEyebrow')}</div><h2>${tr('dashSetup')}</h2></div></div>
  <div class="grid" style="align-items:start"><section class="card"><h2>${tr('diagnosticsTitle')}</h2><p class="subtle" style="margin:9px 0 15px">${tr('diagnosticsDesc')}</p><div id="diagnostic-output">${diagnosticMarkup()}</div><button class="btn soft" data-action="check-services" ${diagnosticBusy?'disabled':''}>${diagnosticBusy?tr('diagLoading'):tr('diagnosticsRun')}</button><p class="hint" style="margin-top:10px">${tr('diagNote')}</p>${adminControlsPanel()}</section><section class="card"><h2>${tr('backupTitle')}</h2><p class="subtle" style="margin:9px 0 15px">${tr('backupDesc')}</p><div class="btn-row"><button class="btn soft" data-action="export-backup">↓ ${tr('backupExport')}</button><button class="btn outline" data-action="import-backup">↑ ${tr('backupImport')}</button></div><input type="file" id="backup-file" accept="application/json,.json" hidden><p class="hint" style="margin-top:12px">${tr('backupPrivate')}</p></section></div>
- <div class="demo-tools"><div class="btn-row">${demoWorkspace?'':`<a class="btn outline small" href="/cv?demo=1&amp;lang=${S.lang}" data-action="demo">${tr('demoWorkspaceOpen')}</a>`}<button class="btn warn small" data-action="reset">${tr('reset')}</button></div></div>${S.demoActive?`<div class="notice warning">${tr('demoWarning')}</div>`:''}<section class="card defense-ready" style="margin-top:18px"><div class="section-row"><h2>${tr('defenseTitle')}</h2><span class="state">MVP v13</span></div><div class="readiness-grid"><div><b>${tr('defenseAiConfigured')}</b><span>${apiReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseJobsConfigured')}</b><span>${jobsReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseProfile')}</b><span>${completed()}%</span></div><div><b>${tr('defenseMultimedia')}</b><span>${tr('defenseReady')}</span></div></div><p class="hint" style="margin-top:13px">${tr('defenseFlow')}</p><p class="hint" style="margin-top:8px">${tr('defenseNoFake')}</p></section>${foot()}</div>`;
+ <div class="demo-tools"><div class="btn-row">${demoWorkspace?'':`<a class="btn outline small" href="/cv?demo=1&amp;lang=${S.lang}" data-action="demo">${tr('demoWorkspaceOpen')}</a>`}<button class="btn warn small" data-action="reset">${tr('reset')}</button></div></div>${S.demoActive?`<div class="notice warning">${tr('demoWarning')}</div>`:''}<section class="card defense-ready" style="margin-top:18px"><div class="section-row"><h2>${tr('defenseTitle')}</h2><span class="state">MVP v13</span></div><div class="readiness-grid"><div><b>${tr('defenseAiConfigured')}</b><span>${apiReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseJobsConfigured')}</b><span>${jobsReady?tr('defenseConfigured'):tr('defenseNotReady')}</span></div><div><b>${tr('defenseProfile')}</b><span>${completed()}%</span></div><div><b>${tr('defenseMultimedia')}</b><span>${tr('defenseReady')}</span></div></div><p class="hint" style="margin-top:13px">${tr('defenseFlow')}</p><p class="hint" style="margin-top:8px">${tr('defenseNoFake')}</p></section></div>${foot()}</div>`;
 }
 
 function brandStatement(){const p=S.profile;if(!p.role&&!p.goal&&!p.value)return tr('emptyProfile');return fmt('brandDefault',{role:p.role||'…',strengths:p.strengths||'…',audience:p.audience||'…',value:p.value||'…',goal:p.goal||'…'})}
